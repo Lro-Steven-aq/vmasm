@@ -1,6 +1,7 @@
-mod program;
-mod memory;
-mod instruction;
-mod parser;
-mod value;
-mod control;
+pub mod program;
+pub mod memory;
+pub mod instruction;
+pub mod parser;
+pub mod value;
+pub mod control;
+pub mod builtin;

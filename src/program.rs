@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use crate::{instruction::Instruction, memory::Memory};
 
 
@@ -11,6 +13,14 @@ pub struct Program {
 
 
 impl Program {
+
+    pub fn new(instructions: Vec<Instruction>) -> Self {
+        Self { 
+            pc: 0, 
+            source: instructions, 
+            memory: Memory::new() 
+        }
+    }
     
     pub fn fetch() {
 

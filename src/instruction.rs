@@ -1,4 +1,4 @@
-use crate::{control::{Block, Condition}, value::Value};
+use crate::{builtin::BuiltinFunction, control::{Block, Condition}, value};
 
 
 
@@ -7,49 +7,26 @@ use crate::{control::{Block, Condition}, value::Value};
 pub enum Instruction {
     NONE,
 
-    MOVE(Box<dyn Value>),
     COPY(),
     CLEAR(),
     REMOVE(),
+    PUSH(Box<value::Value>),
 
     //
 
-    ADD(Box<dyn Value>),
-    MINUS(Box<dyn Value>),
-    MULTIPLE(Box<dyn Value>),
-    DEVIDE(Box<dyn Value>),
+    ADD(),
+    MINUS(),
+    MULTIPLE(),
+    DIVIDE(),
 
     //
 
     JUMP(Option<Condition>, Block),
-
+    CALL(BuiltinFunction),
 
 
 }
+/*
+    
 
-
-// ///
-// /// [Opcode, Argument1, Argument2]
-// #[derive(Debug)]
-// pub enum Instruction {
-//     NONE,
-
-//     MOVE,
-//     COPY,
-//     CLEAR,
-//     REMOVE,
-
-//     //
-
-//     ADD,
-//     MINUS,
-//     MULTIPLE,
-//     DEVIDE,
-
-//     //
-
-//     JUMP,
-
-
-
-// }
+*/
