@@ -1,9 +1,11 @@
+use serde::{Deserialize, Serialize};
+
 use crate::{builtin::BuiltinFunction, control::{Block, Condition}, value};
 
 
 
 
-#[derive(Debug)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum Instruction {
     NONE,
 

@@ -1,18 +1,29 @@
+use log::error;
+use vm::program::Program;
+
 fn main() {
     env_logger::Builder::from_env(env_logger::Env::default().filter("VM_LOG").default_filter_or("debug")).init();
-    vm::parser::parse("");
-}
-
-
-#[test]
-fn test() {
     let content = r#"
         PUSH 9
+        PUSH 6
+        ADD
         CALL PRINTCH
     "#;
     let instructions = vm::parser::parse(content);
-    // instructions.iter().for_each(|v| {
-    //     println!("{:?}", v);
-    // });
     println!("{:?}", instructions);
+    let mut program = Program::new(instructions, "test");
+    match program.save_ir_to_disk() {
+        Ok(_) => {},
+        Err(_) => {
+            error!("Error to save IR Code");
+        },
+    }
+    program.execute();
+
+
+    //from disk.
+    match Program::load_from_disk("test.ir") {
+        Ok(p) => p,
+        Err(_) => {panic!("Load Error")},
+    }.execute();
 }

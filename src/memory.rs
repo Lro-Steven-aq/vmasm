@@ -1,13 +1,91 @@
-use std::{any::Any, collections::HashMap};
+
+use std::io::stdin;
+
+use log::error;
+use serde::{Deserialize, Serialize};
+
+use crate::{builtin::BuiltinFunction, value::Value};
 
 
 
-#[derive(Debug)]
-pub struct Memory(HashMap<String, Box<dyn Any>>);
+#[derive(Debug, Serialize, Deserialize)]
+pub struct Memory(Vec<Value>);
 
 
 impl Memory {
     pub fn new() -> Self {
-        Self(HashMap::new())
+        Self(Vec::new())
+    }
+
+    fn last(&mut self) -> Value {
+        match self.0.pop() {
+            Some(v) => v,
+            None => 0,
+        }
+    }
+
+    pub fn add(&mut self) {
+        let x = self.last();
+        let y = self.last();
+        self.0.push(x + y);
+    }
+
+    pub fn minus(&mut self) {
+        let x = self.last();
+        let y = self.last();
+        self.0.push(x - y);
+    }
+
+    pub fn multiply(&mut self) {
+        let x = self.last();
+        let y = self.last();
+        self.0.push(x * y);
+    }
+
+    pub fn divide(&mut self) {
+        let x = self.last();
+        let y = self.last();
+        self.0.push(x / y);
+    }
+
+    pub fn copy(&mut self) {
+        self.0.push(self.0.last().cloned().unwrap_or(0));
+    }
+
+    pub fn clear(&mut self) {
+        self.0.clear();
+    }
+
+    pub fn remove(&mut self) {
+        self.0.pop();
+    }
+
+    pub fn push(&mut self, val: Box<Value>) {
+        self.0.push(*val);
+    }
+
+    pub fn jump(&mut self) {
+        error!("Unimplemented!");
+    }
+
+    pub fn call(&mut self, function: BuiltinFunction) {
+        match function {
+            BuiltinFunction::PrintChar => {
+                println!("{}", self.0.pop().unwrap_or(0))
+            }
+
+            BuiltinFunction::GetChar => {
+                let mut stdin = stdin();
+                let mut buffer = String::new();
+                stdin.read_line(&mut buffer).unwrap();
+                self.0.push(buffer.chars().next().unwrap() as i32);
+            }
+
+            BuiltinFunction::None => {
+            }
+        }
+    }
+
+    pub fn none(&self) {
     }
 }

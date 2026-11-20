@@ -1,7 +1,9 @@
+use serde::{Deserialize, Serialize};
 
 
 
-#[derive(Debug)]
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum BuiltinFunction {
     None,
     PrintChar,
