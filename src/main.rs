@@ -1,7 +1,18 @@
+use std::env;
+
 use log::error;
 use vm::program::Program;
 
 fn main() {
+    env_logger::Builder::from_env(env_logger::Env::default().filter("VM_LOG").default_filter_or("debug")).init();
+
+    let args = env::args().collect::<Vec<String>>();
+    println!("{:?}", args);
+}
+
+
+#[test] 
+fn test() {
     env_logger::Builder::from_env(env_logger::Env::default().filter("VM_LOG").default_filter_or("debug")).init();
     let content = r#"
         PUSH 9

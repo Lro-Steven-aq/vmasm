@@ -11,7 +11,7 @@ pub fn from_str(value: &str) -> Value {
     }
     match value.parse::<Value>() {
         Ok(v) => v,
-        Err(e) => {error!("Parse Error"); 0},
+        Err(e) => {error!("Parse Error: {e}"); 0},
     }
 }
 

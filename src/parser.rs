@@ -1,4 +1,4 @@
-use log::{error, info};
+use log::error;
 
 use crate::{builtin::BuiltinFunction, instruction::Instruction, value};
 
@@ -13,11 +13,6 @@ pub fn parse(input: &str) -> Vec<Instruction> {
     result
 }
 
-
-fn fail(msg: &str) {
-    error!("Error to parse this: {msg}");
-    panic!()
-}
 
 fn get_command<'a>(e: &Vec<&'a str>) -> &'a str {
     match e.first() {

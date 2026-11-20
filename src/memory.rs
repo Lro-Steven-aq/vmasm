@@ -75,7 +75,7 @@ impl Memory {
             }
 
             BuiltinFunction::GetChar => {
-                let mut stdin = stdin();
+                let stdin = stdin();
                 let mut buffer = String::new();
                 stdin.read_line(&mut buffer).unwrap();
                 self.0.push(buffer.chars().next().unwrap() as i32);

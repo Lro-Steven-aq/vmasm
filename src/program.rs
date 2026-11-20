@@ -1,7 +1,7 @@
-use std::{collections::HashMap, fs};
+use std::fs;
 
 use anyhow::Ok;
-use log::{error, warn};
+use log::warn;
 use serde::{Deserialize, Serialize};
 
 use crate::{instruction::Instruction, memory::Memory};
@@ -44,7 +44,7 @@ impl Program {
             Instruction::CLEAR() => self.memory.clear(),
             Instruction::COPY() => self.memory.copy(),
             Instruction::DIVIDE() => self.memory.divide(),
-            Instruction::JUMP(cond, block) => self.memory.jump(),
+            Instruction::JUMP(_cond, _block) => self.memory.jump(),
             Instruction::MINUS() => self.memory.minus(),
             Instruction::MULTIPLE() => self.memory.multiply(),
             Instruction::NONE => self.memory.none(),
