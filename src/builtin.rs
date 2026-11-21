@@ -8,6 +8,8 @@ pub enum BuiltinFunction {
     None,
     PrintChar,
     GetChar,
+    PrintNum,
+    GetNum
 }
 
 impl From<&str> for BuiltinFunction {

@@ -1,13 +1,13 @@
 use std::env;
 
 use log::error;
-use vm::program::Program;
+use vm::{command_line::parse_command_line, program::Program};
 
 fn main() {
     env_logger::Builder::from_env(env_logger::Env::default().filter("VM_LOG").default_filter_or("debug")).init();
 
     let args = env::args().collect::<Vec<String>>();
-    println!("{:?}", args);
+    parse_command_line(args);
 }
 
 

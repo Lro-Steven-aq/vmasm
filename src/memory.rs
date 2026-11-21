@@ -71,7 +71,17 @@ impl Memory {
     pub fn call(&mut self, function: BuiltinFunction) {
         match function {
             BuiltinFunction::PrintChar => {
-                println!("{}", self.0.pop().unwrap_or(0))
+                // println!("{}", self.0.pop().unwrap_or(0))
+                let b = self.0.pop().unwrap_or(0);
+                if b < 0 {
+                    error!("Unable to Convert a Negative Number to Unicode");
+                    panic!();
+                } 
+
+                let b = b as u32;
+                if let Some(v) = char::from_u32(b) {
+                    println!("{v}");
+                }
             }
 
             BuiltinFunction::GetChar => {
@@ -79,6 +89,25 @@ impl Memory {
                 let mut buffer = String::new();
                 stdin.read_line(&mut buffer).unwrap();
                 self.0.push(buffer.chars().next().unwrap() as i32);
+            }
+
+            BuiltinFunction::PrintNum => {
+                let num = self.0.pop().unwrap_or(0);
+                println!("{num}");
+            }
+
+            BuiltinFunction::GetNum => {
+                let stdin = stdin();
+                let mut buffer = String::new();
+                stdin.read_line(&mut buffer).unwrap();
+                let number = match buffer.parse::<i32>() {
+                    Ok(v) => v,
+                    Err(e) => {
+                        error!("Error to Read Number From Console: {e}");
+                        panic!();
+                    },
+                };
+                self.0.push(number);
             }
 
             BuiltinFunction::None => {
