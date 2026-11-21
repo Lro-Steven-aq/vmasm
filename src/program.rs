@@ -9,7 +9,6 @@ use crate::{instruction::Instruction, memory::Memory};
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Program {
-    name: String,
     pc: usize,
     source: Vec<Instruction>,
     memory: Memory
@@ -18,9 +17,8 @@ pub struct Program {
 
 impl Program {
 
-    pub fn new(instructions: Vec<Instruction>, name: &str) -> Self {
+    pub fn new(instructions: Vec<Instruction>) -> Self {
         Self { 
-            name: String::from(name),
             pc: 0, 
             source: instructions, 
             memory: Memory::new() 
@@ -44,6 +42,7 @@ impl Program {
             Instruction::CLEAR() => self.memory.clear(),
             Instruction::COPY() => self.memory.copy(),
             Instruction::DIVIDE() => self.memory.divide(),
+            Instruction::CMP() => self.memory.cmp(),
             Instruction::JUMP(block) => {
                 self.memory.jump(block, &mut self.pc);
                 jumped = true;
@@ -54,10 +53,18 @@ impl Program {
             Instruction::NONE => self.memory.none(),
             Instruction::PUSH(val) => self.memory.push(val),
             Instruction::REMOVE() => self.memory.remove(),
+            Instruction::EXIT() => {
+                self.memory.exit();
+                return true;
+            }
+            Instruction::STORE(index) => self.memory.store(index),
+            Instruction::LOAD(index) => self.memory.load(index),
+            Instruction::STOREI() => self.memory.storei(),
+            Instruction::LOADI() => self.memory.loadi(),
         }
-        if !jumped {
-            self.update_pc();
-        }
+        
+        self.update_pc(jumped);
+        
 
         if self.pc <= self.source.len() {
             false
@@ -75,21 +82,22 @@ impl Program {
         }
     }
 
-    fn update_pc(&mut self) {
-        self.pc += 1;
+    fn update_pc(&mut self, jumped: bool) {
+        if !jumped {
+            self.pc += 1;
+        }
     }
 
-    pub fn save_ir_to_disk(&self) -> Result<(), anyhow::Error> {
-        let bytes = postcard::to_stdvec(self)?;
-        let mut path = self.name.clone();
-        path.push_str(".ir");
-        fs::write(path, bytes)?;
+    pub fn save_ir_to_disk(&self, file_name: &str) -> Result<(), anyhow::Error> {
+        let bytes = postcard::to_stdvec(&self.source)?;
+        fs::write(file_name, bytes)?;
         Ok(())
     }
 
     pub fn load_from_disk(path: &str) -> Result<Self, anyhow::Error> {
         let bytes = fs::read(path)?;
-        let program: Self = postcard::from_bytes(&bytes)?;
+        let instructions = postcard::from_bytes::<Vec<Instruction>>(&bytes)?;
+        let program = Program::new(instructions);
         Ok(program)
     }
 

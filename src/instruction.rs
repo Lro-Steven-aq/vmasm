@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::{builtin::BuiltinFunction, control::{Block, Condition}, value};
+use crate::{builtin::BuiltinFunction, control::Block, value};
 
 
 
@@ -21,12 +21,27 @@ pub enum Instruction {
     MULTIPLE(),
     DIVIDE(),
 
+    // CMP
+
+    CMP(),
+
     //
 
     JUMP(Block),
     JUMPIFTRUE(Block),
     CALL(BuiltinFunction),
 
+    EXIT(),
+
+
+
+    /// Heap Memory.
+    STORE(usize),
+    LOAD(usize),
+
+    /// Indirect heap access: address comes from the stack.
+    STOREI(),
+    LOADI(),
 
 }
 /*

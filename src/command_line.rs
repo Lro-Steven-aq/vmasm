@@ -50,20 +50,20 @@ fn compile(file_path: String) {
         },
     };
     let instructions = parse(&code);
-    let mut program = Program::new(instructions, &file_path);
-    program.save_ir_to_disk();
+    let program = Program::new(instructions);
+    let ir_path = format!("{file_path}.ir");
+    match program.save_ir_to_disk(&ir_path) {
+        Ok(_) => {},
+        Err(e) => {
+            error!("Unable to Save.");
+            panic!("{}", e);
+        },
+    };
 }
 
 fn run(file_path: String) {
-    let bytes = match fs::read(&file_path) {
-        Ok(v) => v,
-        Err(e) => {
-            error!("Error to read from file: {e}");
-            panic!();
-        },
-    };
-    match postcard::from_bytes::<Program>(&bytes) {
-        Ok(v) => run_binary(v),
+    match Program::load_from_disk(&file_path) {
+        Ok(program) => run_binary(program),
         Err(_) => run_source(file_path),
     }
 }
@@ -73,9 +73,22 @@ fn run_binary(mut program: Program) {
 }
 
 fn run_source(file_path: String) {
-    let content = fs::read_to_string(&file_path).unwrap();
+    let content = match fs::read_to_string(&file_path) {
+        Ok(v) => v,
+        Err(e) => {
+            error!("`{file_path}` is neither a valid IR nor a UTF-8 source file: {e}");
+            return;
+        }
+    };
     let instructions = parse(&content);
-    let mut program = Program::new(instructions, &file_path);
-    program.save_ir_to_disk();
+    let mut program = Program::new(instructions);
+    let ir_path = format!("{file_path}.ir");
+    match program.save_ir_to_disk(&ir_path) {
+        Ok(_) => {},
+        Err(e) => {
+            error!("Unable to Save.");
+            panic!("{}", e)
+        },
+    };
     program.execute();
 }

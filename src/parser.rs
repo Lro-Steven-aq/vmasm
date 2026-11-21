@@ -29,15 +29,21 @@ fn parse_one_line(line: &str, current_pc: usize) -> Instruction {
         "none" | "nope" | "null" => parse_none(),
         "copy" | "cp" | "dup" | "duplicate" => parse_copy(),
         "clear" | "cls" => parse_clear(),
-        "remove" | "delete" | "rm" | "del" => parse_remove(),
+        "remove" | "pop" | "delete" | "rm" | "del" => parse_remove(),
         "push" => parse_push(e.clone()),
         "add" | "+" => parse_add(),
-        "minus" | "-" => parse_minus(),
+        "minus" | "sub" | "-" => parse_minus(),
         "multiple" | "mul" | "*" => parse_multiple(),
         "divide" | "div" | "/" => parse_divide(),
+        "cmp" => parse_cmp(),
         "jump" | "jmp" => parse_jump(e.clone(), current_pc, false),
         "jumpiftrue" | "jnz" => parse_jump(e.clone(), current_pc, true),
         "call" => parse_call(e.clone()),
+        "exit" | "quit" | "halt" => parse_exit(),
+        "store" => parse_store(e.clone()),
+        "load" => parse_load(e.clone()),
+        "storei" | "store_indirect" => Instruction::STOREI(),
+        "loadi" | "load_indirect" => Instruction::LOADI(),
 
         _ => Instruction::NONE
     }
@@ -94,6 +100,10 @@ fn parse_divide() -> Instruction {
     Instruction::DIVIDE()
 }
 
+fn parse_cmp() -> Instruction {
+    Instruction::CMP()
+}
+
 fn parse_jump(mut e: Vec<&str>, current_pc: usize, conditional: bool) -> Instruction {
     e.remove(0);
     let target = match e.first() {
@@ -144,4 +154,46 @@ fn parse_call(mut e: Vec<&str>) -> Instruction {
     };
     let func = BuiltinFunction::from(function_name.to_lowercase().as_str());
     Instruction::CALL(func)
+}
+
+fn parse_exit() -> Instruction {
+    Instruction::EXIT()
+}
+
+fn parse_store(mut e: Vec<& str>) -> Instruction {
+    e.remove(0);
+    let x = match e.first() {
+        Some(v) => *v,
+        None => {
+            error!("Missing Argument(s)!");
+            panic!();
+        },
+    };
+    let v = match x.parse::<usize>() {
+        Ok(v) => v,
+        Err(_) => {
+            error!("Expect int value, found other type.");
+            0
+        },
+    };
+    Instruction::STORE(v)
+}
+
+fn parse_load(mut e: Vec<& str>) -> Instruction {
+    e.remove(0);
+    let x = match e.first() {
+        Some(v) => *v,
+        None => {
+            error!("Missing Argument(s)!");
+            panic!();
+        },
+    };
+    let v = match x.parse::<usize>() {
+        Ok(v) => v,
+        Err(_) => {
+            error!("Expect int value, found other type.");
+            0
+        },
+    };
+    Instruction::LOAD(v)
 }
