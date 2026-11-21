@@ -1,7 +1,6 @@
 use std::fs;
 
 use anyhow::Ok;
-use log::warn;
 use serde::{Deserialize, Serialize};
 
 use crate::{instruction::Instruction, memory::Memory};
@@ -38,20 +37,27 @@ impl Program {
     /// Return: Is End Of Instructions?
     fn __execute(&mut self) -> bool {
         let instruction = self.fetch();
+        let mut jumped = false;
         match instruction {
             Instruction::ADD() => self.memory.add(),
             Instruction::CALL(function) => self.memory.call(function),
             Instruction::CLEAR() => self.memory.clear(),
             Instruction::COPY() => self.memory.copy(),
             Instruction::DIVIDE() => self.memory.divide(),
-            Instruction::JUMP(_cond, _block) => self.memory.jump(),
+            Instruction::JUMP(block) => {
+                self.memory.jump(block, &mut self.pc);
+                jumped = true;
+            }
+            Instruction::JUMPIFTRUE(block) => jumped = self.memory.jumpiftrue(block, &mut self.pc),
             Instruction::MINUS() => self.memory.minus(),
             Instruction::MULTIPLE() => self.memory.multiply(),
             Instruction::NONE => self.memory.none(),
             Instruction::PUSH(val) => self.memory.push(val),
             Instruction::REMOVE() => self.memory.remove(),
         }
-        self.update_pc();
+        if !jumped {
+            self.update_pc();
+        }
 
         if self.pc <= self.source.len() {
             false
@@ -70,10 +76,6 @@ impl Program {
     }
 
     fn update_pc(&mut self) {
-        /*
-            TODO: 与JUMP一起实现。
-         */
-        warn!("Unimplemented!");
         self.pc += 1;
     }
 

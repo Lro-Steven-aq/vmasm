@@ -4,7 +4,7 @@ use std::io::stdin;
 use log::error;
 use serde::{Deserialize, Serialize};
 
-use crate::{builtin::BuiltinFunction, value::Value};
+use crate::{builtin::BuiltinFunction, control::Block, value::Value};
 
 
 
@@ -64,8 +64,18 @@ impl Memory {
         self.0.push(*val);
     }
 
-    pub fn jump(&mut self) {
-        error!("Unimplemented!");
+    pub fn jump(&mut self, block: Block, pc: &mut usize) {
+        *pc = block.start_pc;
+    }
+
+    pub fn jumpiftrue(&mut self, block: Block, pc: &mut usize) -> bool {
+        // true
+        if self.0.pop().unwrap_or(0) != 0 {
+            self.jump(block, pc);
+            true
+        } else {
+            false
+        }
     }
 
     pub fn call(&mut self, function: BuiltinFunction) {

@@ -23,7 +23,8 @@ pub enum Instruction {
 
     //
 
-    JUMP(Option<Condition>, Block),
+    JUMP(Block),
+    JUMPIFTRUE(Block),
     CALL(BuiltinFunction),
 
 

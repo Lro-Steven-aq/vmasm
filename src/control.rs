@@ -8,7 +8,7 @@ pub struct Condition {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Block {
-    start_pc: i32,
-    end_pc: i32,  // 结束返回这里。
+    pub start_pc: usize,
+    pub end_pc: usize,  // 结束返回这里。
 
 }

@@ -1,13 +1,14 @@
 use log::error;
 
-use crate::{builtin::BuiltinFunction, instruction::Instruction, value};
+use crate::{builtin::BuiltinFunction, control::Block, instruction::Instruction, value};
 
 
 
 pub fn parse(input: &str) -> Vec<Instruction> {
     let mut result = Vec::<Instruction>::new();
     for line in input.split("\n") {
-        result.push(parse_one_line(line.trim()));
+        let current_pc = result.len();
+        result.push(parse_one_line(&line.trim().to_lowercase(), current_pc));
     }
 
     result
@@ -21,7 +22,7 @@ fn get_command<'a>(e: &Vec<&'a str>) -> &'a str {
     }
 }
 
-fn parse_one_line(line: &str) -> Instruction {
+fn parse_one_line(line: &str, current_pc: usize) -> Instruction {
     let e = line.split(" ").collect::<Vec<&str>>();
     let command = get_command(&e).to_lowercase();
     match command.as_str() {
@@ -34,7 +35,8 @@ fn parse_one_line(line: &str) -> Instruction {
         "minus" | "-" => parse_minus(),
         "multiple" | "mul" | "*" => parse_multiple(),
         "divide" | "div" | "/" => parse_divide(),
-        "jump" | "jmp" => parse_jump(),
+        "jump" | "jmp" => parse_jump(e.clone(), current_pc, false),
+        "jumpiftrue" | "jnz" => parse_jump(e.clone(), current_pc, true),
         "call" => parse_call(e.clone()),
 
         _ => Instruction::NONE
@@ -92,9 +94,46 @@ fn parse_divide() -> Instruction {
     Instruction::DIVIDE()
 }
 
-fn parse_jump() -> Instruction {
-    error!("Unimplemented!");
-    Instruction::NONE
+fn parse_jump(mut e: Vec<&str>, current_pc: usize, conditional: bool) -> Instruction {
+    e.remove(0);
+    let target = match e.first() {
+        Some(v) => *v,
+        None => "",
+    };
+
+    let target_pc = if let Some(offset) = target.strip_prefix('+') {
+        offset
+            .parse::<usize>()
+            .ok()
+            .and_then(|offset| current_pc.checked_add(offset))
+    } else if let Some(offset) = target.strip_prefix('-') {
+        offset
+            .parse::<usize>()
+            .ok()
+            .and_then(|offset| current_pc.checked_sub(offset))
+    } else {
+        target
+            .parse::<usize>()
+            .ok()
+            .and_then(|line| line.checked_sub(1))
+    };
+
+    let block = match target_pc {
+        Some(pc) => Block {
+            start_pc: pc,
+            end_pc: pc, // end_pc 暂不参与跳转
+        },
+        None => {
+            error!("Invalid Jump Target: {target}");
+            return Instruction::NONE;
+        }
+    };
+
+    if conditional {
+        Instruction::JUMPIFTRUE(block)
+    } else {
+        Instruction::JUMP(block)
+    }
 }
 
 fn parse_call(mut e: Vec<&str>) -> Instruction {

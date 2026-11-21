@@ -6,6 +6,11 @@ use crate::{parser::parse, program::Program};
 
 pub fn parse_command_line(mut command_line: Vec<String>) {
     command_line.remove(0);
+    if command_line.is_empty() {
+        println!(r#"
+            Empty: No Arguments.
+        "#)
+    }
 
     let action = match command_line.get(0) {
         Some(v) => v.clone(),

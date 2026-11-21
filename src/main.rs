@@ -18,7 +18,7 @@ fn test() {
         PUSH 9
         PUSH 6
         ADD
-        CALL PRINTCH
+        CALL PRINTNUM
     "#;
     let instructions = vm::parser::parse(content);
     println!("{:?}", instructions);

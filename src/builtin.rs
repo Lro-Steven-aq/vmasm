@@ -18,6 +18,8 @@ impl From<&str> for BuiltinFunction {
             "none" | "" => Self::None,
             "print_char" | "printchar" | "printch" => Self::PrintChar,
             "get_char" | "getchar" | "getch" | "read_char" | "readchar" | "readch" => Self::GetChar,
+            "print_num" | "printnum" | "print_number" | "printnumber" | "print" => Self::PrintNum,
+            "get_num" | "getnum" | "get_number" | "getnumber" | "read_num" | "read_number" | "readnum" | "readnumber" => Self::GetNum, 
             _ => Self::None
         }
     }
