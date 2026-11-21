@@ -1,5 +1,5 @@
 
-use std::io::stdin;
+use std::io::{Write, stdin, stdout};
 
 use log::error;
 use serde::{Deserialize, Serialize};
@@ -90,7 +90,8 @@ impl Memory {
 
                 let b = b as u32;
                 if let Some(v) = char::from_u32(b) {
-                    println!("{v}");
+                    print!("{v}");
+                    stdout().flush().expect("Error to flash the terminal.");
                 }
             }
 
@@ -103,14 +104,15 @@ impl Memory {
 
             BuiltinFunction::PrintNum => {
                 let num = self.0.pop().unwrap_or(0);
-                println!("{num}");
+                print!("{num}");
+                stdout().flush().expect("Unable to Flush the Terminal.");
             }
 
             BuiltinFunction::GetNum => {
                 let stdin = stdin();
                 let mut buffer = String::new();
                 stdin.read_line(&mut buffer).unwrap();
-                let number = match buffer.parse::<i32>() {
+                let number = match buffer.trim().parse::<i32>() {
                     Ok(v) => v,
                     Err(e) => {
                         error!("Error to Read Number From Console: {e}");
