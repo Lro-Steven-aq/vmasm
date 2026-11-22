@@ -126,6 +126,7 @@ fn __interact() {
         let instructions = parse(&buffer);
         let mut program = Program::new(instructions);
         program.set_memory(memory.clone());
+        program.set_debug(true);
         program.execute();
         memory = program.get_memory();
     }
