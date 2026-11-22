@@ -1,6 +1,7 @@
 use std::fs;
 
 use anyhow::Ok;
+use log::debug;
 use serde::{Deserialize, Serialize};
 
 use crate::{instruction::Instruction, memory::Memory};
@@ -11,7 +12,9 @@ use crate::{instruction::Instruction, memory::Memory};
 pub struct Program {
     pc: usize,
     source: Vec<Instruction>,
-    memory: Memory
+    memory: Memory,
+
+    debug: bool
 }
 
 
@@ -21,10 +24,16 @@ impl Program {
         Self { 
             pc: 0, 
             source: instructions, 
-            memory: Memory::new() 
+            memory: Memory::new() ,
+
+            debug: false,
         }
     }
     
+    pub fn set_debug(&mut self, debug: bool) {
+        self.debug = debug;
+    }
+
     fn fetch(&self) -> Instruction {
         match self.source.get(self.pc) {
             Some(v) => v.clone(),
@@ -35,6 +44,7 @@ impl Program {
     /// Return: Is End Of Instructions?
     fn __execute(&mut self) -> bool {
         let instruction = self.fetch();
+        self.debug();
         let mut jumped = false;
         match instruction {
             Instruction::ADD() => self.memory.add(),
@@ -99,6 +109,12 @@ impl Program {
         let instructions = postcard::from_bytes::<Vec<Instruction>>(&bytes)?;
         let program = Program::new(instructions);
         Ok(program)
+    }
+
+    fn debug(&self) {
+        if self.debug {
+            debug!("{:?}", self.memory);
+        }
     }
 
 }
