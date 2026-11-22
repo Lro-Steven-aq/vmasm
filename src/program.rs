@@ -44,7 +44,7 @@ impl Program {
     /// Return: Is End Of Instructions?
     fn __execute(&mut self) -> bool {
         let instruction = self.fetch();
-        self.debug();
+        self.debug(instruction.clone());
         let mut jumped = false;
         match instruction {
             Instruction::ADD() => self.memory.add(),
@@ -111,8 +111,8 @@ impl Program {
         Ok(program)
     }
 
-    fn debug(&self) {
-        if self.debug {
+    fn debug(&self, instruction: Instruction) {
+        if self.debug && !matches!(instruction, Instruction::NONE) {
             debug!("{:?}", self.memory);
         }
     }
