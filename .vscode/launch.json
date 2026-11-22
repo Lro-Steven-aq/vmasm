@@ -14,7 +14,7 @@
                     "--bin=vm",
                     "--",
                     "run",
-                    "./hello"
+                    "./examples/hello"
                 ]
             },
             "args": []

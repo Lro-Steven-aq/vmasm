@@ -34,6 +34,14 @@ impl Program {
         self.debug = debug;
     }
 
+    pub fn get_memory(&self) -> Memory {
+        self.memory.clone()
+    }
+
+    pub fn set_memory(&mut self, memory: Memory) {
+        self.memory = memory;
+    }
+
     fn fetch(&self) -> Instruction {
         match self.source.get(self.pc) {
             Some(v) => v.clone(),

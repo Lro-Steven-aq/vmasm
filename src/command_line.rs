@@ -1,8 +1,8 @@
-use std::fs;
+use std::{fs, io::stdin};
 
 use log::error;
 
-use crate::{parser::parse, program::Program};
+use crate::{memory::Memory, parser::parse, program::Program};
 
 pub fn parse_command_line(mut command_line: Vec<String>) {
     command_line.remove(0);
@@ -23,10 +23,7 @@ pub fn parse_command_line(mut command_line: Vec<String>) {
 
     let file_path = match command_line.get(1) {
         Some(v) => v.clone(),
-        None => {
-            error!("Missing File Path!");
-            panic!();
-        },
+        None => String::new(),
     };
 
 
@@ -34,6 +31,7 @@ pub fn parse_command_line(mut command_line: Vec<String>) {
         "compile" | "build" => compile(file_path),
         "interprete" | "run" | "exec" => run(file_path, false),
         "debug" | "dbg" => debug(file_path),
+        "interact" => interact(file_path),
         _ => error!("Unknown Action.")
     }
     
@@ -43,6 +41,9 @@ pub fn parse_command_line(mut command_line: Vec<String>) {
 
 
 fn compile(file_path: String) {
+    if file_path.is_empty() {
+        missing_file_path();
+    }
     let code = match fs::read_to_string(&file_path) {
         Ok(v) => v,
         Err(_) => {
@@ -63,6 +64,9 @@ fn compile(file_path: String) {
 }
 
 fn run(file_path: String, debug: bool) {
+    if file_path.is_empty() {
+        missing_file_path();
+    }
     match Program::load_from_disk(&file_path) {
         Ok(program) => run_binary(program, debug),
         Err(_) => run_source(file_path, debug),
@@ -100,4 +104,34 @@ fn run_source(file_path: String, debug: bool) {
 fn debug(file_path: String) {
     // fork from "run" function.
     run(file_path, true);
+}
+
+fn interact(__file_path: String) {
+    // ignore argument(__file_path)
+    __interact();
+}
+
+fn __interact() {
+    
+    let mut memory = Memory::new();
+    loop {
+        let mut buffer = String::new();
+        match stdin().read_line(&mut buffer) {
+            Ok(v) => v,
+            Err(_) => {
+                error!("Error to read from console.");
+                panic!();
+            },
+        };
+        let instructions = parse(&buffer);
+        let mut program = Program::new(instructions);
+        program.set_memory(memory.clone());
+        program.execute();
+        memory = program.get_memory();
+    }
+}
+
+fn missing_file_path() -> ! {
+    error!("Missing File Path!");
+    panic!();
 }

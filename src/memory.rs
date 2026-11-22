@@ -10,7 +10,7 @@ use crate::{builtin::BuiltinFunction, control::Block, value::Value};
 ///
 /// Memory.0: 栈内存。
 /// Memory.1: 堆内存。
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Memory(Vec<Value>, BTreeMap<usize, Value>);
 
 
