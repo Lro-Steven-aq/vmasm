@@ -163,6 +163,7 @@ impl Memory {
             },
         };
         self.0.push(v);
+        self.1.remove(&index);
     }
 
     pub fn storei(&mut self) {
@@ -184,6 +185,7 @@ impl Memory {
         }
         let value = self.1.get(&(index as usize)).copied().unwrap_or(0);
         self.0.push(value);
+        self.1.remove(&(index as usize));
     }
 
 }
