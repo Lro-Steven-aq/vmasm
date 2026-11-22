@@ -52,9 +52,8 @@ impl Program {
     /// Return: Is End Of Instructions?
     fn __execute(&mut self) -> bool {
         let instruction = self.fetch();
-        self.debug(instruction.clone());
         let mut jumped = false;
-        match instruction {
+        match instruction.clone() {
             Instruction::ADD() => self.memory.add(),
             Instruction::CALL(function) => self.memory.call(function),
             Instruction::CLEAR() => self.memory.clear(),
@@ -80,6 +79,7 @@ impl Program {
             Instruction::STOREI() => self.memory.storei(),
             Instruction::LOADI() => self.memory.loadi(),
         }
+        self.debug(instruction.clone());
         
         self.update_pc(jumped);
         
