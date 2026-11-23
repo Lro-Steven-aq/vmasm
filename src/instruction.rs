@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::{builtin::BuiltinFunction, control::Block, value};
+use crate::{builtin::{Function}, control::Block, value};
 
 
 
@@ -29,7 +29,7 @@ pub enum Instruction {
 
     JUMP(Block),
     JUMPIFTRUE(Block),
-    CALL(BuiltinFunction),
+    CALL(Function),
 
     EXIT(),
 

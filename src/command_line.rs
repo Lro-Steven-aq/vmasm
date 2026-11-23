@@ -74,6 +74,7 @@ fn run(file_path: String, debug: bool) {
 }
 
 fn run_binary(mut program: Program, debug: bool) {
+    program.recover_functions();
     program.set_debug(debug);
     program.execute();
 }
@@ -88,6 +89,7 @@ fn run_source(file_path: String, debug: bool) {
     };
     let instructions = parse(&content);
     let mut program = Program::new(instructions);
+    program.recover_functions();
     program.set_debug(debug);
 
     let ir_path = format!("{file_path}.ir");
@@ -128,7 +130,7 @@ fn __interact() {
         program.set_memory(memory.clone());
         program.set_debug(true);
         program.execute();
-        memory = program.get_memory();
+        memory = program.get_cloned_memory();
     }
 }
 

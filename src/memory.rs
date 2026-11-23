@@ -4,7 +4,7 @@ use std::{collections::BTreeMap, io::{Write, stdin, stdout}};
 use log::error;
 use serde::{Deserialize, Serialize};
 
-use crate::{builtin::BuiltinFunction, control::Block, value::Value};
+use crate::{builtin::{BuiltinFunction, Function}, control::Block, program::Program, value::Value};
 
 
 ///
@@ -92,52 +92,15 @@ impl Memory {
         }
     }
 
-    pub fn call(&mut self, function: BuiltinFunction) {
-        match function {
-            BuiltinFunction::PrintChar => {
-                // println!("{}", self.0.pop().unwrap_or(0))
-                let b = self.last();
-                if b < 0 {
-                    error!("Unable to Convert a Negative Number to Unicode");
-                    panic!();
-                } 
-
-                let b = b as u32;
-                if let Some(v) = char::from_u32(b) {
-                    print!("{v}");
-                    stdout().flush().expect("Error to flash the terminal.");
-                }
-            }
-
-            BuiltinFunction::GetChar => {
-                let stdin = stdin();
-                let mut buffer = String::new();
-                stdin.read_line(&mut buffer).unwrap();
-                self.0.push(buffer.chars().next().unwrap() as i32);
-            }
-
-            BuiltinFunction::PrintNum => {
-                let num = self.0.pop().unwrap_or(0);
-                print!("{num}");
-                stdout().flush().expect("Unable to Flush the Terminal.");
-            }
-
-            BuiltinFunction::GetNum => {
-                let stdin = stdin();
-                let mut buffer = String::new();
-                stdin.read_line(&mut buffer).unwrap();
-                let number = match buffer.trim().parse::<i32>() {
-                    Ok(v) => v,
-                    Err(e) => {
-                        error!("Error to Read Number From Console: {e}");
-                        panic!();
-                    },
-                };
-                self.0.push(number);
-            }
-
-            BuiltinFunction::None => {
-            }
+    pub fn call(&mut self, function: Function) {
+        match function.func {
+            Some(f) => {
+                f(self);
+            },
+            None => {
+                error!("Null Function Calling!");
+                panic!();
+            },
         }
     }
 
@@ -163,7 +126,6 @@ impl Memory {
             },
         };
         self.0.push(v);
-        self.1.remove(&index);
     }
 
     pub fn storei(&mut self) {
@@ -185,7 +147,12 @@ impl Memory {
         }
         let value = self.1.get(&(index as usize)).copied().unwrap_or(0);
         self.0.push(value);
-        self.1.remove(&(index as usize));
+    }
+
+
+    /// additional functions for registry: 
+    pub fn pop(&mut self) -> Value {
+        self.0.pop().unwrap_or(0)
     }
 
 }

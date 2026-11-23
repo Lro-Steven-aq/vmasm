@@ -1,0 +1,23 @@
+PUSH 9
+STORE 0
+
+push 7
+push 8
+storei
+
+push 7
+loadi
+load 0
+
+add
+
+call printnum
+
+LOAD 0
+CALL PRINTNUM
+
+PUSH 98
+call printchar
+
+PUSH 10
+CALL PRINTCH

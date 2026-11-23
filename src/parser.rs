@@ -1,6 +1,6 @@
 use log::error;
 
-use crate::{builtin::BuiltinFunction, control::Block, instruction::Instruction, value};
+use crate::{builtin::{self, BuiltinFunction}, control::Block, instruction::Instruction, value};
 
 
 
@@ -152,7 +152,7 @@ fn parse_call(mut e: Vec<&str>) -> Instruction {
         Some(v) => *v,
         None => "none",
     };
-    let func = BuiltinFunction::from(function_name.to_lowercase().as_str());
+    let func = builtin::from_string_to_function(function_name.to_lowercase().as_str());
     Instruction::CALL(func)
 }
 

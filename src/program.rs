@@ -1,18 +1,16 @@
-use std::fs;
+use std::{collections::HashMap, fs};
 
 use anyhow::Ok;
 use log::debug;
-use serde::{Deserialize, Serialize};
 
-use crate::{instruction::Instruction, memory::Memory};
-
+use crate::{builtin::Function, instruction::Instruction, memory::Memory};
 
 
-#[derive(Debug, Serialize, Deserialize)]
+
 pub struct Program {
     pc: usize,
     source: Vec<Instruction>,
-    memory: Memory,
+    pub memory: Memory,
 
     debug: bool
 }
@@ -24,17 +22,17 @@ impl Program {
         Self { 
             pc: 0, 
             source: instructions, 
-            memory: Memory::new() ,
+            memory: Memory::new(),
 
             debug: false,
         }
     }
-    
+
     pub fn set_debug(&mut self, debug: bool) {
         self.debug = debug;
     }
 
-    pub fn get_memory(&self) -> Memory {
+    pub fn get_cloned_memory(&self) -> Memory {
         self.memory.clone()
     }
 
@@ -122,6 +120,16 @@ impl Program {
     fn debug(&self, instruction: Instruction) {
         if self.debug && !matches!(instruction, Instruction::NONE) {
             debug!("{:?}", self.memory);
+        }
+    }
+
+    pub fn recover_functions(&mut self) {
+        for instruction in self.source.iter_mut() {
+            if let Instruction::CALL(f) = instruction {
+                if f.func.is_none() {
+                    f.recover(&mut self.memory);
+                }
+            }
         }
     }
 
