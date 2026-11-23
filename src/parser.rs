@@ -1,6 +1,6 @@
 use log::error;
 
-use crate::{builtin::{self, BuiltinFunction}, control::Block, instruction::Instruction, value};
+use crate::{builtin, control::Block, instruction::Instruction, value};
 
 
 

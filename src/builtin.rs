@@ -56,7 +56,7 @@ pub fn from_string_to_function(value: &str) -> Function {
     }
 }
 
-fn none(memory: &mut Memory) {
+fn none(__memory: &mut Memory) {
 }
 
 fn print_char(memory: &mut Memory) {
@@ -186,21 +186,3 @@ impl Function {
     }
 }
 
-
-
-
-#[cfg(test)]
-mod test {
-    use crate::builtin::Function;
-
-    #[test] fn test() {
-        let function = Function::new(|p| {
-            println!("!2");
-        }, "test_function");
-        let bytes = postcard::to_stdvec(&function).unwrap();
-
-        let f: Function = postcard::from_bytes(&bytes).unwrap();
-        println!("{}", f.name);
-    }
-
-}

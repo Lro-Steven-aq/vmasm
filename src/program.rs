@@ -1,9 +1,9 @@
-use std::{collections::HashMap, fs};
+use std::fs;
 
 use anyhow::Ok;
 use log::debug;
 
-use crate::{builtin::Function, instruction::Instruction, memory::Memory};
+use crate::{instruction::Instruction, memory::Memory};
 
 
 
