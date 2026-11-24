@@ -11,71 +11,74 @@ use crate::{builtin::Function, control::Block, value::Value};
 /// Memory.0: 栈内存。
 /// Memory.1: 堆内存。
 #[derive(Debug, Serialize, Deserialize, Clone)]
-pub struct Memory(Vec<Value>, BTreeMap<usize, Value>);
+pub struct Memory {
+    stack: Vec<Value>,
+    heap: BTreeMap<usize, Value>,
+}
 
 
 impl Memory {
     pub fn new() -> Self {
-        Self(Vec::new(), BTreeMap::new())
-    }
-
-    fn last(&mut self) -> Value {
-        match self.0.pop() {
-            Some(v) => v,
-            None => 0,
+        Self {
+            stack: Vec::new(),
+            heap: BTreeMap::new(),
         }
     }
 
+    fn pop_or_default(&mut self) -> Value {
+        self.stack.pop().unwrap_or_default()
+    }
+
     pub fn add(&mut self) {
-        let x = self.last();
-        let y = self.last();
-        self.0.push(x + y);
+        let x = self.pop_or_default();
+        let y = self.pop_or_default();
+        self.stack.push(x + y);
     }
 
     pub fn minus(&mut self) {
-        let x = self.last();
-        let y = self.last();
-        self.0.push(x - y);
+        let x = self.pop_or_default();
+        let y = self.pop_or_default();
+        self.stack.push(x - y);
     }
 
     pub fn multiply(&mut self) {
-        let x = self.last();
-        let y = self.last();
-        self.0.push(x * y);
+        let x = self.pop_or_default();
+        let y = self.pop_or_default();
+        self.stack.push(x * y);
     }
 
     pub fn divide(&mut self) {
-        let x = self.last();
-        let y = self.last();
-        self.0.push(x / y);
+        let x = self.pop_or_default();
+        let y = self.pop_or_default();
+        self.stack.push(x / y);
     }
 
     pub fn cmp(&mut self) {
-        let x = self.last();
-        let y = self.last();
+        let x = self.pop_or_default();
+        let y = self.pop_or_default();
         if x < y {
-            self.0.push(-1);
+            self.stack.push(Value::Integer(-1));
         } else if x > y {
-            self.0.push(1);
+            self.stack.push(Value::Integer(1));
         } else {
-            self.0.push(0);
+            self.stack.push(Value::Integer(0));
         }
     }
 
     pub fn copy(&mut self) {
-        self.0.push(self.0.last().cloned().unwrap_or(0));
+        self.stack.push(self.stack.last().cloned().unwrap_or_default());
     }
 
     pub fn clear(&mut self) {
-        self.0.clear();
+        self.stack.clear();
     }
 
     pub fn remove(&mut self) {
-        self.last();
+        self.pop_or_default();
     }
 
     pub fn push(&mut self, val: Box<Value>) {
-        self.0.push(*val);
+        self.stack.push(*val);
     }
 
     pub fn jump(&mut self, block: Block, pc: &mut usize) {
@@ -84,7 +87,7 @@ impl Memory {
 
     pub fn jumpiftrue(&mut self, block: Block, pc: &mut usize) -> bool {
         // true
-        if self.last() != 0 {
+        if self.pop_or_default() != Value::Integer(0) {
             self.jump(block, pc);
             true
         } else {
@@ -104,55 +107,65 @@ impl Memory {
         }
     }
 
-    pub fn exit(&mut self) {
-        
+    pub fn exit(&mut self) {   
     }
 
     pub fn none(&self) {
     }
 
     pub fn store(&mut self, index: usize) {
-        let v = self.last();
+        let v = self.pop_or_default();
 
-        self.1.insert(index, v);
+        self.heap.insert(index, v);
     }
 
     pub fn load(&mut self, index: usize) {
-        let v = match self.1.get(&index) {
+        let v = match self.heap.get(&index) {
             Some(v) => *v,
             None => {
                 error!("Empty Value. Using Default Value.");
-                0
+                Value::Integer(0)
             },
         };
-        self.0.push(v);
+        self.stack.push(v);
     }
 
     pub fn storei(&mut self) {
-        let value = self.last();
-        let index = self.last();
-        if index < 0 {
+        let value = self.pop_or_default();
+        let index = self.pop_or_default();
+        if index < Value::Integer(0) {
             error!("Negative Heap Address: {index}");
             return;
         }
-        self.1.insert(index as usize, value);
+        let index = match index {
+            Value::Integer(i) => i,
+            Value::Character(ch) => ch as i32,
+            Value::Pointer(ptr) => ptr as i32,
+        } as usize;
+
+        self.heap.insert(index, value);
     }
 
     pub fn loadi(&mut self) {
-        let index = self.last();
-        if index < 0 {
+        let index = self.pop_or_default();
+        if index < Value::Integer(0) {
             error!("Negative Heap Address: {index}");
-            self.0.push(0);
+            self.stack.push(Value::Integer(0));
             return;
         }
-        let value = self.1.get(&(index as usize)).copied().unwrap_or(0);
-        self.0.push(value);
+        let index = if let Value::Integer(i) = index {
+            i
+        } else {
+            0           
+        } as usize;
+        let value = self.heap.get(&index).copied().unwrap_or_default();
+        self.stack.push(value);
     }
 
 
     /// additional functions for registry: 
     pub fn pop(&mut self) -> Value {
-        self.0.pop().unwrap_or(0)
+        self.stack.pop().unwrap_or_default()
     }
 
 }

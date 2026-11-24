@@ -1,85 +1,129 @@
 // use std::{any::Any, fmt::Debug};
 
-use log::error;
+use std::{fmt::Display, ops::{Add, Div, Mul, Sub}, str::FromStr};
+
+use serde::{Deserialize, Serialize};
+
+use crate::error;
 
 
-pub type Value = i32;
+// pub type Value = i32;
 
-pub fn from_str(value: &str) -> Value {
-    if value == "" {
-        return 0;
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Serialize, Deserialize)]
+pub enum Value {
+    Integer(i32),
+    Character(u8),
+    Pointer(usize),
+}
+
+impl Value {
+    fn as_offset(&self) -> i32 {
+        match self {
+            Value::Character(ch) => *ch as i32,
+            Value::Integer(i) => *i,
+            Value::Pointer(ptr) => *ptr as i32,
+        }
     }
-    match value.parse::<Value>() {
-        Ok(v) => v,
-        Err(e) => {error!("Parse Error: {e}"); 0},
+    fn offset(&self, offset: Value, __forward: bool) -> Value {
+        let v = if __forward {
+            self.as_offset() + offset.as_offset()
+        } else {
+            self.as_offset() - offset.as_offset()
+        };
+        match self {
+            Self::Character(_) => Self::Character(v as u8),
+            Self::Integer(_) => Self::Integer(v),
+            Self::Pointer(_) => Self::Pointer(v as usize),
+        }
     }
 }
 
-// #[derive(Debug)]
-// pub struct Value {
-//     val: Option<Box<dyn Any>>,
-//     typ: Type
-// }
-// impl Value {
-//     fn is_null(&self) -> bool {
-//         if let Some(_) = self.val {
-//             false
-//         } else {
-//             true
-//         }
-//     }
-//     fn is_true(&mut self) -> bool {
-//         if self.is_null() {
-//             return false;
-//         }
-//         let val: Box<dyn Any + 'static> = &self.val.unwrap();
-//         match self.typ {
-//             Type::Intager => {
-//                 let v = match val.downcast_mut::<i32>() {
-//                     Some(v) => v.clone(),
-//                     None => return false,
-//                 };
-//                 if v == 0 {
-//                     return false;
-//                 }
-//                 return true;
-//             }
-//             Type::Boolean => {
-//                 match val.downcast_mut::<bool>() {
-//                     Some(v) => {
-//                         if !v.clone() {
-//                             return true;
-//                         } else {
-//                             return true;
-//                         }
-//                     },
-//                     None => false,
-//                 }
-//             }
-//             Type::Character => {
-//                 return true;
-//             }
-//         }
-//     }
-//     fn is_false(&self) -> bool {
-//         !self.is_true()
-//     }
-//     fn to_string(&self) -> &str;
-//     fn println(&self);
-//     fn get_type(&self) -> Type {
-//         self.typ
-//     }
+impl FromStr for Value {
+    type Err = error::ValueParseError;
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        return Result::Ok(from_str(s));
+    }
+}
 
-//     fn try_to_int(&self) -> Option<i32>;
-//     fn try_to_float(&self) -> Option<f32> {
-//         unimplemented!()
-//     }
-// }
+impl Default for Value {
+    fn default() -> Self {
+        Self::Integer(0)
+    }
+}
 
-// pub enum Type {
-//     Intager,
-//     // Float,
-//     // String,
-//     Character,
-//     Boolean,
-// }
+impl Add for Value {
+    type Output = Self;
+    fn add(self, rhs: Self) -> Self::Output {
+        self.offset(rhs, true)
+    }
+}
+
+impl Sub for Value {
+    type Output = Self;
+    fn sub(self, rhs: Self) -> Self::Output {
+        self.offset(rhs, false)
+    }
+}
+
+impl Mul for Value {
+    type Output = Self;
+    fn mul(self, rhs: Self) -> Self::Output {
+        if let Value::Pointer(_) = rhs {
+            return Value::default();
+        }
+        match self {
+            Value::Character(_) => Value::Character((self.as_offset() * rhs.as_offset()) as u8),
+            Value::Integer(_) => Value::Integer(self.as_offset() * rhs.as_offset()),
+            Value::Pointer(_) => Self::default()
+        }
+    }
+}
+
+impl Div for Value {
+    type Output = Self;
+    fn div(self, rhs: Self) -> Self::Output {
+        if let Value::Pointer(_) = rhs {
+            return Value::default();
+        }
+        
+        if Value::Character(0) == rhs {
+            return Value::Character(u8::MAX);
+        } else if Value::Integer(0) == rhs {
+            return Value::Integer(i32::MAX);
+        }
+
+        match self {
+            Value::Character(_) => Value::Character((self.as_offset() / rhs.as_offset()) as u8),
+            Value::Integer(_) => Value::Integer(self.as_offset() / rhs.as_offset()),
+            Value::Pointer(_) => Self::default()
+        }
+    }
+}
+
+impl Display for Value {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{:?}", self)
+    }
+}
+
+pub fn from_str(value: &str) -> Value {
+    if value == "" {
+        return Value::Integer(0);
+    }
+    // match value.parse::<Value>() {
+    //     Ok(v) => v,
+    //     Err(e) => {error!("Parse Error: {e}"); 0},
+    // }
+    if value.starts_with("p") || value.starts_with("P") {
+        let mut ptr = value.to_string();
+        ptr.remove(0);
+        Value::Pointer(ptr.parse::<usize>().unwrap_or_default())
+    } else if value.starts_with("c") || value.starts_with("C") {
+        let mut ch = value.to_string();
+        ch.remove(0);
+        Value::Character(ch.parse::<char>().unwrap_or_default() as u8)
+    } else {
+        let int = value.to_string();
+        Value::Integer(int.parse::<i32>().unwrap_or_default())
+    }
+}

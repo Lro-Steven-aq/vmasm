@@ -1,6 +1,6 @@
 use log::error;
 
-use crate::{builtin, control::Block, instruction::Instruction, value};
+use crate::{builtin, control::Block, instruction::Instruction, value::{self, Value}};
 
 
 
@@ -8,7 +8,7 @@ pub fn parse(input: &str) -> Vec<Instruction> {
     let mut result = Vec::<Instruction>::new();
     for line in input.split("\n") {
         let current_pc = result.len();
-        result.push(parse_one_line(&line.trim().to_lowercase(), current_pc));
+        result.push(parse_one_line(&line.trim(), current_pc));
     }
 
     result
@@ -76,9 +76,9 @@ fn parse_push(mut e: Vec<&str>) -> Instruction {
         None => "",
     };
     let value = if val == "" {
-        0
+        Value::default()
     } else {
-        value::from_str(val)
+        value::from_str(&val)
     };
     Instruction::PUSH(Box::new(value))
 }

@@ -433,6 +433,7 @@ dependencies = [
  "log",
  "postcard",
  "serde",
+ "thiserror",
 ]
 
 [[package]]

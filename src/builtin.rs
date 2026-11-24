@@ -3,7 +3,7 @@ use std::{fmt::Debug, fs, io::{Write, stdin, stdout}, rc::Rc};
 use log::{debug, error, warn};
 use serde::{Deserialize, Serialize};
 
-use crate::{instruction::Instruction, memory::Memory, parser::parse, program::Program};
+use crate::{instruction::Instruction, memory::Memory, parser::parse, program::Program, value::Value};
 
 
 
@@ -60,14 +60,32 @@ fn none(__memory: &mut Memory) {
 }
 
 fn print_char(memory: &mut Memory) {
-    let byte = memory.pop() as u32;
-    print!("{}", char::from_u32(byte).unwrap_or('\0'));
-    match stdout().flush() {
-        Ok(_) => {},
-        Err(e) => {
-            debug!("Flush error: {}", e);
-        },
-    };
+    let val = memory.pop();
+    if let Value::Character(ch) = val {
+        print!("{}", ch as char);
+        match stdout().flush() {
+            Ok(_) => {},
+            Err(e) => {
+                debug!("Flush error: {}", e);
+            },
+        };
+    } else if let Value::Integer(i) = val {
+        print!("{}", char::from_u32(i as u32).unwrap_or('\0'));
+        match stdout().flush() {
+            Ok(_) => {},
+            Err(e) => {
+                debug!("Flush error: {}", e);
+            },
+        };
+    } else if let Value::Pointer(ptr) = val {
+        print!("0x{}", ptr);
+        match stdout().flush() {
+            Ok(_) => {},
+            Err(e) => {
+                debug!("Flush error: {}", e);
+            },
+        };
+    }
 }
 
 fn read_char(memory: &mut Memory) {
@@ -79,13 +97,14 @@ fn read_char(memory: &mut Memory) {
             debug!("Error to read line: {e}");
         },
     };
-    memory.push(Box::new(buffer.chars().next().unwrap() as i32));
+    memory.push(Box::new(Value::Character(buffer.chars().next().unwrap() as u8)));
 }
 
 fn print_number(memory: &mut Memory) {
-    let num = memory.pop();
-    print!("{num}");
-    stdout().flush().expect("Unable to Flush the Terminal.");
+    if let Value::Integer(num) = memory.pop() {
+        print!("{num}");
+        stdout().flush().expect("Unable to Flush the Terminal.");
+    }
 }
 
 fn read_number(memory: &mut Memory) {
@@ -99,7 +118,7 @@ fn read_number(memory: &mut Memory) {
             panic!();
         },
     };
-    memory.push(Box::new(number));
+    memory.push(Box::new(Value::Integer(number)));
 }
 
 fn extended_function(function_name: &str) -> Function {
