@@ -12,8 +12,8 @@ use crate::{builtin::Function, control::Block, value::{HeapValue, Value}};
 /// Memory.1: 堆内存。
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Memory {
-    stack: Vec<Value>,
-    heap: BTreeMap<usize, HeapValue>,
+    pub stack: Vec<Value>,
+    pub heap: BTreeMap<usize, HeapValue>,
 }
 
 

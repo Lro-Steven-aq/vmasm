@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::memory::Memory;
+
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct String {
@@ -37,6 +39,12 @@ impl std::fmt::Display for String {
 impl super::Object for String {
     fn type_name(&self) -> &'static str {
         "String"
+    }
+}
+
+impl super::Printable for String {
+    fn print(&self, __memory: &mut Memory) -> () {
+        print!("{}", self.content)
     }
 }
 

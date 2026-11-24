@@ -4,7 +4,9 @@ use std::{fmt::Display, ops::{Add, Div, Mul, Sub}, str::FromStr};
 
 use serde::{Deserialize, Serialize};
 
-use crate::{error, types::Object};
+use log::error;
+
+use crate::{error, memory::Memory, types::{Object, Printable}};
 
 
 // pub type Value = i32;
@@ -134,16 +136,34 @@ impl Default for HeapValue {
     }
 }
 
+impl Display for HeapValue {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{:?}", self)
+    }
+}
+
+impl Printable for Value {
+    fn print(&self, memory: &mut Memory) -> () {
+        match self {
+            Self::Character(ch) => print!("{}", (*ch) as char),
+            Self::Integer(i) => print!("{}", *i),
+            Self::Pointer(ptr) => match memory.heap.get(ptr).cloned() {
+                Some(HeapValue::StackValue(value)) => value.print(memory),
+                Some(HeapValue::Object(object)) => object.print(memory),
+                None => {
+                    error!("Null Pointer Exception.");
+                },
+            },
+        }
+    }
+}
 
 ////////////////////////////////
 pub fn from_str(value: &str) -> Value {
     if value == "" {
         return Value::Integer(0);
     }
-    // match value.parse::<Value>() {
-    //     Ok(v) => v,
-    //     Err(e) => {error!("Parse Error: {e}"); 0},
-    // }
+
     if value.starts_with("p") || value.starts_with("P") {
         let mut ptr = value.to_string();
         ptr.remove(0);

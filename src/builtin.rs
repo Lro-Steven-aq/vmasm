@@ -3,7 +3,7 @@ use std::{fmt::Debug, fs, io::{Write, stdin, stdout}, rc::Rc};
 use log::{debug, error, warn};
 use serde::{Deserialize, Serialize};
 
-use crate::{instruction::Instruction, memory::Memory, parser::parse, program::Program, value::Value};
+use crate::{instruction::Instruction, memory::Memory, parser::parse, program::Program, types::Printable, value::Value};
 
 
 
@@ -48,9 +48,10 @@ pub type Function = FunctionPointer;
 pub fn from_string_to_function(value: &str) -> Function {
     match value {
         "none" | "" => Function::new(none, "none"),
+        "print" => Function::new(print, "print"), 
         "print_char" | "printchar" | "printch" => Function::new(print_char, "print_char"),
         "get_char" | "getchar" | "getch" | "read_char" | "readchar" | "readch" => Function::new(read_char, "read_char"),
-        "print_num" | "printnum" | "print_number" | "printnumber" | "print" => Function::new(print_number, "print_number"),
+        "print_num" | "printnum" | "print_number" | "printnumber" => Function::new(print_number, "print_number"),
         "get_num" | "getnum" | "get_number" | "getnumber" | "read_num" | "read_number" | "readnum" | "readnumber" => Function::new(read_number, "read_number"), 
         _ => extended_function(value), // 拓展！
     }
@@ -59,33 +60,19 @@ pub fn from_string_to_function(value: &str) -> Function {
 fn none(__memory: &mut Memory) {
 }
 
+fn print(memory: &mut Memory) {
+    let val = memory.pop();
+    val.print(memory);
+    flush_stdio();
+}
+
 fn print_char(memory: &mut Memory) {
     let val = memory.pop();
-    if let Value::Character(ch) = val {
-        print!("{}", ch as char);
-        match stdout().flush() {
-            Ok(_) => {},
-            Err(e) => {
-                debug!("Flush error: {}", e);
-            },
-        };
-    } else if let Value::Integer(i) = val {
-        print!("{}", char::from_u32(i as u32).unwrap_or('\0'));
-        match stdout().flush() {
-            Ok(_) => {},
-            Err(e) => {
-                debug!("Flush error: {}", e);
-            },
-        };
-    } else if let Value::Pointer(ptr) = val {
-        print!("0x{}", ptr);
-        match stdout().flush() {
-            Ok(_) => {},
-            Err(e) => {
-                debug!("Flush error: {}", e);
-            },
-        };
+    match val {
+        Value::Integer(i) => print!("{}", char::from_u32(i as u32).unwrap_or('\0')),
+        _ => val.print(memory),
     }
+    flush_stdio();
 }
 
 fn read_char(memory: &mut Memory) {
@@ -101,10 +88,12 @@ fn read_char(memory: &mut Memory) {
 }
 
 fn print_number(memory: &mut Memory) {
-    if let Value::Integer(num) = memory.pop() {
-        print!("{num}");
-        stdout().flush().expect("Unable to Flush the Terminal.");
-    }
+    let val = memory.pop();
+    match val {
+        Value::Character(ch) => print!("{}", ch),
+        _ => val.print(memory),
+    };
+    flush_stdio();
 }
 
 fn read_number(memory: &mut Memory) {
@@ -205,3 +194,11 @@ impl Function {
     }
 }
 
+fn flush_stdio() {
+    match stdout().flush() {
+        Ok(_) => {},
+        Err(e) => {
+            error!("Flush error: {}", e);
+        },
+    }
+}

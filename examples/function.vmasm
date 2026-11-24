@@ -1,1 +1,11 @@
 CALL TEST
+
+push cA
+call print
+push cd
+copy
+call print
+call print
+push ci
+call print
+call newline

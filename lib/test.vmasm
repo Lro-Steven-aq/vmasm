@@ -1,2 +1,4 @@
 PUSH 99
 CALL PRINTCH
+
+call newline
