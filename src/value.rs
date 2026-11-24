@@ -4,7 +4,7 @@ use std::{fmt::Display, ops::{Add, Div, Mul, Sub}, str::FromStr};
 
 use serde::{Deserialize, Serialize};
 
-use crate::error;
+use crate::{error, types::Object};
 
 
 // pub type Value = i32;
@@ -106,6 +106,36 @@ impl Display for Value {
     }
 }
 
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub enum HeapValue {
+    StackValue(Value),
+    Object(Box<dyn Object>)
+}
+
+impl HeapValue {
+    pub fn as_value_or_default(&self) -> Value {
+        if let Self::StackValue(sv) = self {
+            *sv
+        } else {
+            Value::default()
+        }
+    }
+}
+
+impl From<Value> for HeapValue {
+    fn from(value: Value) -> Self {
+        Self::StackValue(value)
+    }
+}
+
+impl Default for HeapValue {
+    fn default() -> Self {
+        Self::StackValue(Value::Integer(0))
+    }
+}
+
+
+////////////////////////////////
 pub fn from_str(value: &str) -> Value {
     if value == "" {
         return Value::Integer(0);

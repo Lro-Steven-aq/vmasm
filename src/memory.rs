@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use log::error;
 use serde::{Deserialize, Serialize};
 
-use crate::{builtin::Function, control::Block, value::Value};
+use crate::{builtin::Function, control::Block, value::{HeapValue, Value}};
 
 
 ///
@@ -13,7 +13,7 @@ use crate::{builtin::Function, control::Block, value::Value};
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Memory {
     stack: Vec<Value>,
-    heap: BTreeMap<usize, Value>,
+    heap: BTreeMap<usize, HeapValue>,
 }
 
 
@@ -116,12 +116,18 @@ impl Memory {
     pub fn store(&mut self, index: usize) {
         let v = self.pop_or_default();
 
-        self.heap.insert(index, v);
+        self.heap.insert(index, v.into());
     }
 
     pub fn load(&mut self, index: usize) {
         let v = match self.heap.get(&index) {
-            Some(v) => *v,
+            Some(v) => {
+                if let HeapValue::StackValue(v) = v {
+                    *v
+                } else {
+                    Value::default()
+                }
+            },
             None => {
                 error!("Empty Value. Using Default Value.");
                 Value::Integer(0)
@@ -143,7 +149,7 @@ impl Memory {
             Value::Pointer(ptr) => ptr as i32,
         } as usize;
 
-        self.heap.insert(index, value);
+        self.heap.insert(index, value.into());
     }
 
     pub fn loadi(&mut self) {
@@ -158,8 +164,8 @@ impl Memory {
         } else {
             0           
         } as usize;
-        let value = self.heap.get(&index).copied().unwrap_or_default();
-        self.stack.push(value);
+        let value = self.heap.get(&index).cloned().unwrap_or_default();
+        self.stack.push(value.as_value_or_default());
     }
 
 
