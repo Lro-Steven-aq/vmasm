@@ -76,6 +76,7 @@ impl Program {
             Instruction::LOAD(index) => self.memory.load(index),
             Instruction::STOREI() => self.memory.storei(),
             Instruction::LOADI() => self.memory.loadi(),
+            Instruction::NEW(type_name) => self.memory.new_object(&type_name),
         }
         self.debug(instruction.clone());
         

@@ -44,6 +44,7 @@ fn parse_one_line(line: &str, current_pc: usize) -> Instruction {
         "load" => parse_load(e.clone()),
         "storei" | "store_indirect" => Instruction::STOREI(),
         "loadi" | "load_indirect" => Instruction::LOADI(),
+        "new" => parse_new(e.clone()),
 
         _ => Instruction::NONE
     }
@@ -196,4 +197,13 @@ fn parse_load(mut e: Vec<& str>) -> Instruction {
         },
     };
     Instruction::LOAD(v)
+}
+
+fn parse_new(mut e: Vec<&str>) -> Instruction {
+    e.remove(0);
+    let type_name = match e.first() {
+        Some(v) => *v,
+        None => "string",
+    };
+    Instruction::NEW(type_name.to_string())
 }

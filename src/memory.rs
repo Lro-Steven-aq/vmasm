@@ -121,13 +121,8 @@ impl Memory {
 
     pub fn load(&mut self, index: usize) {
         let v = match self.heap.get(&index) {
-            Some(v) => {
-                if let HeapValue::StackValue(v) = v {
-                    *v
-                } else {
-                    Value::default()
-                }
-            },
+            Some(HeapValue::StackValue(v)) => *v,
+            Some(HeapValue::Object(_)) => Value::Pointer(index),
             None => {
                 error!("Empty Value. Using Default Value.");
                 Value::Integer(0)
@@ -164,8 +159,31 @@ impl Memory {
         } else {
             0           
         } as usize;
-        let value = self.heap.get(&index).cloned().unwrap_or_default();
-        self.stack.push(value.as_value_or_default());
+        let value = self.heap.get(&index);
+        self.stack.push(match value {
+            Some(v) => v.as_value(index),
+            None => Value::Integer(0),
+        });
+    }
+
+    /// 按类型名创建堆对象，并把指针压栈。
+    pub fn new_object(&mut self, type_name: &str) {
+        match crate::types::deserialize(type_name) {
+            Ok(object) => {
+                let index = self.next_heap_index();
+                self.heap.insert(index, HeapValue::Object(object));
+                self.stack.push(Value::Pointer(index));
+            }
+            Err(e) => error!("Unable to load heap type `{type_name}`: {e}"),
+        }
+    }
+
+    fn next_heap_index(&self) -> usize {
+        let mut index = 0;
+        while self.heap.contains_key(&index) {
+            index += 1;
+        }
+        index
     }
 
 
@@ -174,4 +192,28 @@ impl Memory {
         self.stack.pop().unwrap_or_default()
     }
 
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn new_string_object_pushes_pointer() {
+        let mut memory = Memory::new();
+        memory.new_object("string");
+
+        assert_eq!(memory.stack.last(), Some(&Value::Pointer(0)));
+        assert!(matches!(memory.heap.get(&0), Some(HeapValue::Object(_))));
+    }
+
+    #[test]
+    fn load_object_returns_pointer() {
+        let mut memory = Memory::new();
+        memory.new_object("string");
+        memory.pop();
+
+        memory.load(0);
+        assert_eq!(memory.stack.last(), Some(&Value::Pointer(0)));
+    }
 }

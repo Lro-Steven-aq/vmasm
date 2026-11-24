@@ -43,6 +43,9 @@ pub enum Instruction {
     STOREI(),
     LOADI(),
 
+    /// Create a heap object by type name, push Pointer(addr).
+    NEW(String),
+
 }
 /*
     

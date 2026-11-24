@@ -113,11 +113,11 @@ pub enum HeapValue {
 }
 
 impl HeapValue {
-    pub fn as_value_or_default(&self) -> Value {
-        if let Self::StackValue(sv) = self {
-            *sv
-        } else {
-            Value::default()
+    /// 栈上只能放 Value；堆对象用指针引用。
+    pub fn as_value(&self, index: usize) -> Value {
+        match self {
+            Self::StackValue(value) => *value,
+            Self::Object(_) => Value::Pointer(index),
         }
     }
 }
