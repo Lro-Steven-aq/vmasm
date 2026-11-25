@@ -1,4 +1,4 @@
-use std::fmt::Debug;
+use std::{any, fmt::Debug};
 
 use dyn_clone::{DynClone, clone_trait_object};
 
@@ -11,6 +11,7 @@ pub mod string;
 #[typetag::serde(tag = "type")]
 pub trait Object: Send + Sync + Debug + DynClone + Printable + 'static {
     fn type_name(&self) -> &'static str;
+    fn as_mut_any(&mut self) -> &mut dyn any::Any;
 }
 
 pub trait Printable {

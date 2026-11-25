@@ -3,32 +3,15 @@ use std::{fmt::Debug, fs, io::{Write, stdin, stdout}, rc::Rc};
 use log::{debug, error, warn};
 use serde::{Deserialize, Serialize};
 
-use crate::{instruction::Instruction, memory::Memory, parser::parse, program::Program, types::Printable, value::Value};
+use crate::{instruction::Instruction, 
+    memory::Memory, 
+    parser::parse, 
+    program::Program, 
+    types::Printable, 
+    value::Value};
 
-
-
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub enum BuiltinFunction {
-    None,
-    PrintChar,
-    GetChar,
-    PrintNum,
-    GetNum
-}
-
-impl From<&str> for BuiltinFunction {
-    fn from(value: &str) -> Self {
-        match value {
-            "none" | "" => Self::None,
-            "print_char" | "printchar" | "printch" => Self::PrintChar,
-            "get_char" | "getchar" | "getch" | "read_char" | "readchar" | "readch" => Self::GetChar,
-            "print_num" | "printnum" | "print_number" | "printnumber" | "print" => Self::PrintNum,
-            "get_num" | "getnum" | "get_number" | "getnumber" | "read_num" | "read_number" | "readnum" | "readnumber" => Self::GetNum, 
-            _ => Self::None
-        }
-    }
-}
+mod string;
+mod utils;
 
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -53,6 +36,10 @@ pub fn from_string_to_function(value: &str) -> Function {
         "get_char" | "getchar" | "getch" | "read_char" | "readchar" | "readch" => Function::new(read_char, "read_char"),
         "print_num" | "printnum" | "print_number" | "printnumber" => Function::new(print_number, "print_number"),
         "get_num" | "getnum" | "get_number" | "getnumber" | "read_num" | "read_number" | "readnum" | "readnumber" => Function::new(read_number, "read_number"), 
+
+        "string/length" | "string/len" => Function::new(string::string_length, "string/length"),
+        "string/concat" | "string/add" => Function::new(string::string_concat, "string/concat"),
+        "string/pushchar" | "string/push_char" | "string/pushch" | "string/push" => Function::new(string::string_push_char, "string/push_char"),
         _ => extended_function(value), // 拓展！
     }
 }
@@ -139,15 +126,7 @@ impl Function {
             return;
         }
 
-        // 内置函数：按名字重建闭包。
-        let builtin = BuiltinFunction::from(self.name.as_str());
-        if !matches!(builtin, BuiltinFunction::None)
-            || self.name.is_empty()
-            || self.name == "none"
-        {
-            *self = from_string_to_function(&self.name);
-            return;
-        }
+        // 内置函数不会到这里来，数学可证。
 
         // 用户函数：优先 lib/<name>.ir，没有则回退 lib/<name>.vmasm。
         let ir_path = format!("lib/{}.ir", self.name);

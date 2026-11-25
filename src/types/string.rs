@@ -1,3 +1,5 @@
+use std::any;
+
 use serde::{Deserialize, Serialize};
 
 use crate::memory::Memory;
@@ -21,6 +23,19 @@ impl String {
     pub fn deserialize() -> Result<Box<dyn super::Object>, std::string::String> {
         Ok(Box::new(Self::default()))
     }
+
+    pub fn length(&self) -> usize {
+        self.content.len()
+    }
+
+    pub fn concat(&mut self, other: String) {
+        self.content.push_str(&other.content);
+    }
+
+    pub fn push_char(&mut self, ch: char) {
+        self.content.push(ch);
+    }
+
 }
 
 impl Default for String {
@@ -39,6 +54,10 @@ impl std::fmt::Display for String {
 impl super::Object for String {
     fn type_name(&self) -> &'static str {
         "String"
+    }
+
+    fn as_mut_any(&mut self) -> &mut dyn any::Any {
+        self
     }
 }
 
