@@ -4,16 +4,20 @@ use std::collections::BTreeMap;
 use log::error;
 use serde::{Deserialize, Serialize};
 
-use crate::{builtin::Function, control::Block, value::{HeapValue, Value}};
+use crate::{
+    builtin::Function, control::Block, instruction::Instruction, types::{Object, Printable, typedef::TypedefObject}, value::{HeapValue, Value},
+};
 
 
 ///
 /// Memory.0: 栈内存。
 /// Memory.1: 堆内存。
+/// Memory.2: typedef 类型注册表。
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Memory {
     pub stack: Vec<Value>,
     pub heap: BTreeMap<usize, HeapValue>,
+    pub typedefs: BTreeMap<String, Vec<Instruction>>,
 }
 
 
@@ -22,6 +26,7 @@ impl Memory {
         Self {
             stack: Vec::new(),
             heap: BTreeMap::new(),
+            typedefs: BTreeMap::new(),
         }
     }
 
@@ -176,6 +181,24 @@ impl Memory {
             }
             Err(e) => error!("Unable to load heap type `{type_name}`: {e}"),
         }
+    }
+
+    pub fn register_typedef(&mut self, name: String, body: Vec<Instruction>) {
+        self.typedefs.insert(name.to_lowercase(), body);
+    }
+
+    pub fn get_typedef(&self, name: &str) -> Option<&Vec<Instruction>> {
+        self.typedefs.get(&name.to_lowercase())
+    }
+
+    /// typedef 实例化：把构造出的字段打包成 TypedefObject，压入指针。
+    pub fn new_typedef_object(&mut self, name: &str, fields: Vec<Value>) {
+        let index = self.next_heap_index();
+        self.heap.insert(
+            index,
+            HeapValue::Object(Box::new(TypedefObject::new(name.to_string(), fields))),
+        );
+        self.stack.push(Value::Pointer(index));
     }
 
     fn next_heap_index(&self) -> usize {

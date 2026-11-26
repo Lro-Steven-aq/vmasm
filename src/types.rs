@@ -4,9 +4,8 @@ use dyn_clone::{DynClone, clone_trait_object};
 
 use crate::memory::Memory;
 
-
-
 pub mod string;
+pub mod typedef;
 
 #[typetag::serde(tag = "type")]
 pub trait Object: Send + Sync + Debug + DynClone + Printable + 'static {

@@ -45,6 +45,8 @@ pub enum Instruction {
 
     /// Create a heap object by type name, push Pointer(addr).
     NEW(String),
+    TYPEDEF(String),
+    ENDTYPEDEF(),
 
 }
 /*

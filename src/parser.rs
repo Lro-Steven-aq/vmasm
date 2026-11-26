@@ -45,6 +45,8 @@ fn parse_one_line(line: &str, current_pc: usize) -> Instruction {
         "storei" | "store_indirect" => Instruction::STOREI(),
         "loadi" | "load_indirect" => Instruction::LOADI(),
         "new" => parse_new(e.clone()),
+        "typedef" => parse_typedef(e.clone()),
+        "endtypedef" => parse_endtypedef(e.clone()),
 
         _ => Instruction::NONE
     }
@@ -161,7 +163,7 @@ fn parse_exit() -> Instruction {
     Instruction::EXIT()
 }
 
-fn parse_store(mut e: Vec<& str>) -> Instruction {
+fn parse_store(mut e: Vec<&str>) -> Instruction {
     e.remove(0);
     let x = match e.first() {
         Some(v) => *v,
@@ -180,7 +182,7 @@ fn parse_store(mut e: Vec<& str>) -> Instruction {
     Instruction::STORE(v)
 }
 
-fn parse_load(mut e: Vec<& str>) -> Instruction {
+fn parse_load(mut e: Vec<&str>) -> Instruction {
     e.remove(0);
     let x = match e.first() {
         Some(v) => *v,
@@ -203,7 +205,24 @@ fn parse_new(mut e: Vec<&str>) -> Instruction {
     e.remove(0);
     let type_name = match e.first() {
         Some(v) => *v,
-        None => "string",
+        None => {
+            return Instruction::NONE;
+        },
     };
     Instruction::NEW(type_name.to_string())
+}
+
+fn parse_typedef(mut e: Vec<&str>) -> Instruction {
+    e.remove(0);
+    let new_type_name = match e.first().copied() {
+        Some(name) => name,
+        None => {
+            return Instruction::NONE;
+        },
+    };
+    Instruction::TYPEDEF(new_type_name.to_string())
+}
+
+fn parse_endtypedef(mut __e: Vec<&str>) -> Instruction {
+    Instruction::ENDTYPEDEF()
 }

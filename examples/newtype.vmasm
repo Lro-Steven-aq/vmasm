@@ -1,0 +1,14 @@
+typedef NewType
+new string
+new string
+endtypedef
+
+new newtype
+pop
+push cA
+push p1
+call string/push
+push p1
+call print
+
+call newline

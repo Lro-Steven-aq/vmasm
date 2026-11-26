@@ -19,10 +19,32 @@ pub struct Program {
 impl Program {
 
     pub fn new(instructions: Vec<Instruction>) -> Self {
+        let mut memory = Memory::new();
+
+        // 预扫描 typedef 定义，把构造体注册到 Memory。
+        let mut index = 0;
+        while index < instructions.len() {
+            if let Instruction::TYPEDEF(name) = &instructions[index] {
+                let body_start = index + 1;
+                let mut body_end = body_start;
+                while body_end < instructions.len()
+                    && !matches!(&instructions[body_end], Instruction::ENDTYPEDEF())
+                {
+                    body_end += 1;
+                }
+                memory.register_typedef(
+                    name.clone(),
+                    instructions[body_start..body_end].to_vec(),
+                );
+                index = body_end;
+            }
+            index += 1;
+        }
+
         Self { 
             pc: 0, 
             source: instructions, 
-            memory: Memory::new(),
+            memory: memory,
 
             debug: false,
         }
@@ -76,7 +98,11 @@ impl Program {
             Instruction::LOAD(index) => self.memory.load(index),
             Instruction::STOREI() => self.memory.storei(),
             Instruction::LOADI() => self.memory.loadi(),
-            Instruction::NEW(type_name) => self.memory.new_object(&type_name),
+            Instruction::NEW(type_name) => self.new_heap_object(&type_name),
+            Instruction::TYPEDEF(_) => {
+                self.define_type();
+            }
+            Instruction::ENDTYPEDEF() => self.memory.none(),
         }
         self.debug(instruction.clone());
         
@@ -103,6 +129,15 @@ impl Program {
         if !jumped {
             self.pc += 1;
         }
+    }
+
+    fn define_type(&mut self) {
+        // 定义体不应作为普通代码执行，直接跳到 ENDTYPEDEF 之后。
+        let mut end = self.pc + 1;
+        while end < self.source.len() && !matches!(&self.source[end], Instruction::ENDTYPEDEF()) {
+            end += 1;
+        }
+        self.pc = end;
     }
 
     pub fn save_ir_to_disk(&self, file_name: &str) -> Result<(), anyhow::Error> {
@@ -134,4 +169,55 @@ impl Program {
         }
     }
 
+    /// 内建类型走类型注册表；typedef 类型执行其构造体，并把字段打包成堆对象。
+    fn new_heap_object(&mut self, type_name: &str) {
+        let body = self.memory.get_typedef(type_name).cloned();
+
+        let Some(body) = body else {
+            self.memory.new_object(type_name);
+            return;
+        };
+
+        let base = self.memory.stack.len();
+        let mut constructor = Program::new(body);
+        let caller_memory = std::mem::replace(&mut self.memory, Memory::new());
+        constructor.set_memory(caller_memory);
+        constructor.recover_functions();
+        constructor.execute();
+
+        let mut memory = constructor.get_cloned_memory();
+        let fields = if memory.stack.len() > base {
+            memory.stack.split_off(base)
+        } else {
+            Vec::new()
+        };
+        memory.new_typedef_object(type_name, fields);
+        self.memory = memory;
+    }
+
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::parser::parse;
+    use crate::value::{HeapValue, Value};
+
+    #[test]
+    fn typedef_builds_heap_record() {
+        let source = "\
+typedef NewType
+new string
+new string
+endtypedef
+new NewType";
+        let mut program = Program::new(parse(source));
+        program.execute();
+
+        assert_eq!(program.memory.stack.last(), Some(&Value::Pointer(2)));
+        match program.memory.heap.get(&2) {
+            Some(HeapValue::Object(object)) => assert_eq!(object.type_name(), "typedef"),
+            other => panic!("expected typedef object, got {other:?}"),
+        }
+    }
 }
