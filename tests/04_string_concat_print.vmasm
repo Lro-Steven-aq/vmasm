@@ -1,0 +1,23 @@
+new string
+new string
+remove
+remove
+push cA
+push p0
+call string/push
+push cB
+push p0
+call string/push
+push cC
+push p1
+call string/push
+push cD
+push p1
+call string/push
+push p0
+push p1
+call string/concat
+push p1
+call print
+push 10
+call printch

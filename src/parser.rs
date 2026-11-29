@@ -30,21 +30,22 @@ fn parse_one_line(line: &str, current_pc: usize) -> Instruction {
         "copy" | "cp" | "dup" | "duplicate" => parse_copy(),
         "clear" | "cls" => parse_clear(),
         "remove" | "pop" | "delete" | "rm" | "del" => parse_remove(),
-        "push" => parse_push(e.clone()),
+        "push" => parse_push(e),
+        "swap" => parse_swap(e),
         "add" | "+" => parse_add(),
         "minus" | "sub" | "-" => parse_minus(),
         "multiple" | "mul" | "*" => parse_multiple(),
         "divide" | "div" | "/" => parse_divide(),
         "cmp" => parse_cmp(),
-        "jump" | "jmp" => parse_jump(e.clone(), current_pc, false),
-        "jumpiftrue" | "jnz" => parse_jump(e.clone(), current_pc, true),
-        "call" => parse_call(e.clone()),
+        "jump" | "jmp" => parse_jump(e, current_pc, false),
+        "jumpiftrue" | "jnz" => parse_jump(e, current_pc, true),
+        "call" => parse_call(e),
         "exit" | "quit" | "halt" => parse_exit(),
-        "store" => parse_store(e.clone()),
-        "load" => parse_load(e.clone()),
+        "store" => parse_store(e),
+        "load" => parse_load(e),
         "storei" | "store_indirect" => Instruction::STOREI(),
         "loadi" | "load_indirect" => Instruction::LOADI(),
-        "new" => parse_new(e.clone()),
+        "new" => parse_new(e),
 
         _ => Instruction::NONE
     }
@@ -82,6 +83,10 @@ fn parse_push(mut e: Vec<&str>) -> Instruction {
         value::from_str(&val)
     };
     Instruction::PUSH(Box::new(value))
+}
+
+fn parse_swap(__e: Vec<&str>) -> Instruction {
+    Instruction::SWAP()
 }
 
 fn parse_add() -> Instruction {

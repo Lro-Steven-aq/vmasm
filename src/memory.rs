@@ -1,16 +1,15 @@
 
 use std::collections::BTreeMap;
 
-use log::error;
 use serde::{Deserialize, Serialize};
 
-use crate::{builtin::Function, control::Block, value::{HeapValue, Value}};
+use crate::{builtin::Function, control::Block, error::{Result, ResultIgnoringOk, VirtualMachineError}, value::{HeapValue, Value}};
 
 
 ///
 /// Memory.0: 栈内存。
 /// Memory.1: 堆内存。
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
 pub struct Memory {
     pub stack: Vec<Value>,
     pub heap: BTreeMap<usize, HeapValue>,
@@ -25,37 +24,47 @@ impl Memory {
         }
     }
 
-    fn pop_or_default(&mut self) -> Value {
-        self.stack.pop().unwrap_or_default()
+    fn __pop(&mut self) -> Result<Value> {
+        match self.stack.pop() {
+            Some(v) => Ok(v),
+            None => Err(VirtualMachineError::EmptyStack),
+        }
     }
 
-    pub fn add(&mut self) {
-        let x = self.pop_or_default();
-        let y = self.pop_or_default();
+    pub fn add(&mut self) -> Result<()> {
+        let x = self.__pop()?;
+        let y = self.__pop()?;
         self.stack.push(x + y);
+        Ok(())
     }
 
-    pub fn minus(&mut self) {
-        let x = self.pop_or_default();
-        let y = self.pop_or_default();
+    pub fn minus(&mut self) -> Result<()> {
+        let x = self.__pop()?;
+        let y = self.__pop()?;
         self.stack.push(x - y);
+        Ok(())
     }
 
-    pub fn multiply(&mut self) {
-        let x = self.pop_or_default();
-        let y = self.pop_or_default();
+    pub fn multiply(&mut self) -> Result<()> {
+        let x = self.__pop()?;
+        let y = self.__pop()?;
         self.stack.push(x * y);
+        Ok(())
     }
 
-    pub fn divide(&mut self) {
-        let x = self.pop_or_default();
-        let y = self.pop_or_default();
+    pub fn divide(&mut self) -> Result<()> {
+        let x = self.__pop()?;
+        let y = self.__pop()?;
+        if y == Value::Integer(0) {
+            return Err(VirtualMachineError::ZeroDivision);
+        }
         self.stack.push(x / y);
+        Ok(())
     }
 
-    pub fn cmp(&mut self) {
-        let x = self.pop_or_default();
-        let y = self.pop_or_default();
+    pub fn cmp(&mut self) -> Result<()> {
+        let x = self.__pop()?;
+        let y = self.__pop()?;
         if x < y {
             self.stack.push(Value::Integer(-1));
         } else if x > y {
@@ -63,48 +72,67 @@ impl Memory {
         } else {
             self.stack.push(Value::Integer(0));
         }
+        Ok(())
     }
 
-    pub fn copy(&mut self) {
-        self.stack.push(self.stack.last().cloned().unwrap_or_default());
+    pub fn copy(&mut self) -> ResultIgnoringOk {
+        let val = match self.stack.last().cloned() {
+            Some(v) => v,
+            None => return Err(VirtualMachineError::EmptyStack),
+        };
+        self.stack.push(val);
+        Ok(())
     }
 
-    pub fn clear(&mut self) {
+    pub fn clear(&mut self) -> ResultIgnoringOk {
         self.stack.clear();
+        Ok(())
     }
 
-    pub fn remove(&mut self) {
-        self.pop_or_default();
+    pub fn remove(&mut self) -> ResultIgnoringOk {
+        self.__pop()?;
+        Ok(())
     }
 
-    pub fn push(&mut self, val: Box<Value>) {
+    pub fn push(&mut self, val: Box<Value>) -> ResultIgnoringOk {
         self.stack.push(*val);
+        Ok(())
     }
 
-    pub fn jump(&mut self, block: Block, pc: &mut usize) {
+    pub fn jump(&mut self, block: Block, pc: &mut usize) -> ResultIgnoringOk {
         *pc = block.start_pc;
+        Ok(())
     }
 
-    pub fn jumpiftrue(&mut self, block: Block, pc: &mut usize) -> bool {
+    pub fn jumpiftrue(&mut self, block: Block, pc: &mut usize) -> Result<bool> {
         // true
-        if self.pop_or_default() != Value::Integer(0) {
-            self.jump(block, pc);
+        let val = if self.__pop()? != Value::Integer(0) {
+            self.jump(block, pc)?;
             true
         } else {
             false
-        }
+        };
+        Ok(val)
     }
 
-    pub fn call(&mut self, function: Function) {
+    pub fn call(&mut self, function: Function) -> ResultIgnoringOk {
         match function.func {
             Some(f) => {
                 f(self);
             },
             None => {
-                error!("Null Function Calling!");
-                panic!();
+                return Err(VirtualMachineError::UnknownFunctionCalling(function.name));
             },
         }
+        Ok(())
+    }
+
+    pub fn swap(&mut self) -> ResultIgnoringOk {
+        let x = self.__pop()?;
+        let y = self.__pop()?;
+        self.stack.push(x);
+        self.stack.push(y);
+        Ok(())
     }
 
     pub fn exit(&mut self) {   
@@ -113,30 +141,30 @@ impl Memory {
     pub fn none(&self) {
     }
 
-    pub fn store(&mut self, index: usize) {
-        let v = self.pop_or_default();
+    pub fn store(&mut self, index: usize) -> ResultIgnoringOk {
+        let v = self.__pop()?;
 
         self.heap.insert(index, v.into());
+        Ok(())
     }
 
-    pub fn load(&mut self, index: usize) {
+    pub fn load(&mut self, index: usize) -> ResultIgnoringOk {
         let v = match self.heap.get(&index) {
             Some(HeapValue::StackValue(v)) => *v,
             Some(HeapValue::Object(_)) => Value::Pointer(index),
             None => {
-                error!("Empty Value. Using Default Value.");
-                Value::Integer(0)
+                return Err(VirtualMachineError::HeapOutOfIndex(index));
             },
         };
         self.stack.push(v);
+        Ok(())
     }
 
-    pub fn storei(&mut self) {
-        let value = self.pop_or_default();
-        let index = self.pop_or_default();
+    pub fn storei(&mut self) -> ResultIgnoringOk {
+        let value = self.__pop()?;
+        let index = self.__pop()?;
         if index < Value::Integer(0) {
-            error!("Negative Heap Address: {index}");
-            return;
+            return Err(VirtualMachineError::RuntimeError(format!("Negative index: {}", index.as_i32())));
         }
         let index = match index {
             Value::Integer(i) => i,
@@ -145,37 +173,40 @@ impl Memory {
         } as usize;
 
         self.heap.insert(index, value.into());
+        Ok(())
     }
 
-    pub fn loadi(&mut self) {
-        let index = self.pop_or_default();
+    pub fn loadi(&mut self) -> ResultIgnoringOk {
+        let index = self.__pop()?;
         if index < Value::Integer(0) {
-            error!("Negative Heap Address: {index}");
-            self.stack.push(Value::Integer(0));
-            return;
+            return Err(VirtualMachineError::RuntimeError(format!("Negative index: {}", index.as_i32())));
         }
         let index = if let Value::Integer(i) = index {
             i
         } else {
-            0           
+            0 
         } as usize;
-        let value = self.heap.get(&index);
-        self.stack.push(match value {
-            Some(v) => v.as_value(index),
-            None => Value::Integer(0),
-        });
+        let value = match self.heap.get(&index) {
+            Some(va) => va.as_value(index),
+            None => return Err(VirtualMachineError::EmptyStack),
+        };
+        self.stack.push(value);
+        Ok(())
     }
 
     /// 按类型名创建堆对象，并把指针压栈。
-    pub fn new_object(&mut self, type_name: &str) {
+    pub fn new_object(&mut self, type_name: &str) -> ResultIgnoringOk {
         match crate::types::deserialize(type_name) {
             Ok(object) => {
                 let index = self.next_heap_index();
                 self.heap.insert(index, HeapValue::Object(object));
                 self.stack.push(Value::Pointer(index));
             }
-            Err(e) => error!("Unable to load heap type `{type_name}`: {e}"),
+            Err(e) => return Err(
+                VirtualMachineError::RuntimeError(format!("Type missing, maybe it hasn't been registered: {e}"))
+            )
         }
+        Ok(())
     }
 
     fn next_heap_index(&self) -> usize {
@@ -188,13 +219,14 @@ impl Memory {
 
 
     /// additional functions for registry: 
-    pub fn pop(&mut self) -> Value {
+    pub fn pop_or_default(&mut self) -> Value {
         self.stack.pop().unwrap_or_default()
     }
 
 }
 
 #[cfg(test)]
+#[allow(unused)]
 mod tests {
     use super::*;
 
@@ -211,7 +243,7 @@ mod tests {
     fn load_object_returns_pointer() {
         let mut memory = Memory::new();
         memory.new_object("string");
-        memory.pop();
+        memory.pop_or_default();
 
         memory.load(0);
         assert_eq!(memory.stack.last(), Some(&Value::Pointer(0)));

@@ -1,2 +1,5 @@
 target/
 examples/*.ir
+tests/*.ir
+tests/errors/*.ir
+lib/*.ir

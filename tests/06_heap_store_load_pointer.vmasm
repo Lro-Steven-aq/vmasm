@@ -1,0 +1,11 @@
+new string
+remove
+push cZ
+push p0
+call string/push
+push p0
+store 10
+load 10
+call print
+push 10
+call printch

@@ -25,7 +25,7 @@ type DeserializeFn = fn() -> Result<Box<dyn Object>, String>;
 pub fn deserialize(type_name: &str) -> Result<Box<dyn Object>, String> {
     let deserializer: DeserializeFn = match type_name.to_ascii_lowercase().as_str() {
         "string" => string::String::deserialize,
-        _ => return Err(format!("Unknown heap type: {type_name}")),
+        _ => return Err(type_name.to_string()),
     };
     deserializer()
 }

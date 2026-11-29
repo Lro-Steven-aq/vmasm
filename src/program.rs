@@ -1,9 +1,15 @@
 use std::fs;
 
-use anyhow::Ok;
 use log::debug;
 
-use crate::{instruction::Instruction, memory::Memory};
+use crate::{
+    error::{
+        BinaryProgramLoadError, 
+        Result, ResultIgnoringOk
+    }, 
+    instruction::Instruction, 
+    memory::Memory
+    };
 
 
 
@@ -33,7 +39,7 @@ impl Program {
     }
 
     pub fn get_cloned_memory(&self) -> Memory {
-        self.memory.clone()
+        self.memory.clone() /*看看能不能移出所有权。 */
     }
 
     pub fn set_memory(&mut self, memory: Memory) {
@@ -48,53 +54,54 @@ impl Program {
     }
 
     /// Return: Is End Of Instructions?
-    fn __execute(&mut self) -> bool {
+    fn __execute(&mut self) -> Result<bool> {
         let instruction = self.fetch();
         let mut jumped = false;
-        match instruction.clone() {
-            Instruction::ADD() => self.memory.add(),
-            Instruction::CALL(function) => self.memory.call(function),
-            Instruction::CLEAR() => self.memory.clear(),
-            Instruction::COPY() => self.memory.copy(),
-            Instruction::DIVIDE() => self.memory.divide(),
-            Instruction::CMP() => self.memory.cmp(),
+        match &instruction {
+            Instruction::ADD() => self.memory.add()?,
+            Instruction::CALL(function) => self.memory.call(function.clone())?,
+            Instruction::CLEAR() => self.memory.clear()?,
+            Instruction::COPY() => self.memory.copy()?,
+            Instruction::DIVIDE() => self.memory.divide()?,
+            Instruction::SWAP() => self.memory.swap()?,
+            Instruction::CMP() => self.memory.cmp()?,
             Instruction::JUMP(block) => {
-                self.memory.jump(block, &mut self.pc);
+                self.memory.jump(block.clone(), &mut self.pc)?;
                 jumped = true;
             }
-            Instruction::JUMPIFTRUE(block) => jumped = self.memory.jumpiftrue(block, &mut self.pc),
-            Instruction::MINUS() => self.memory.minus(),
-            Instruction::MULTIPLE() => self.memory.multiply(),
+            Instruction::JUMPIFTRUE(block) => jumped = self.memory.jumpiftrue(block.clone(), &mut self.pc)?,
+            Instruction::MINUS() => self.memory.minus()?,
+            Instruction::MULTIPLE() => self.memory.multiply()?,
             Instruction::NONE => self.memory.none(),
-            Instruction::PUSH(val) => self.memory.push(val),
-            Instruction::REMOVE() => self.memory.remove(),
+            Instruction::PUSH(val) => self.memory.push(val.clone())?,
+            Instruction::REMOVE() => self.memory.remove()?,
             Instruction::EXIT() => {
                 self.memory.exit();
-                return true;
+                return Ok(true);
             }
-            Instruction::STORE(index) => self.memory.store(index),
-            Instruction::LOAD(index) => self.memory.load(index),
-            Instruction::STOREI() => self.memory.storei(),
-            Instruction::LOADI() => self.memory.loadi(),
-            Instruction::NEW(type_name) => self.memory.new_object(&type_name),
+            Instruction::STORE(index) => self.memory.store(*index)?,
+            Instruction::LOAD(index) => self.memory.load(*index)?,
+            Instruction::STOREI() => self.memory.storei()?,
+            Instruction::LOADI() => self.memory.loadi()?,
+            Instruction::NEW(type_name) => self.memory.new_object(&type_name)?,
         }
-        self.debug(instruction.clone());
+        self.debug(&instruction);
         
         self.update_pc(jumped);
         
 
         if self.pc <= self.source.len() {
-            false
+            Ok(false)
         } else {
-            true
+            Ok(true)
         }
     }
 
-    pub fn execute(&mut self) {
+    pub fn execute(&mut self) -> ResultIgnoringOk {
         loop {
-            let is_eoi = self.__execute();
+            let is_eoi = self.__execute()?;
             if is_eoi {
-                break;
+                break Ok(());
             }
         }
     }
@@ -105,33 +112,34 @@ impl Program {
         }
     }
 
-    pub fn save_ir_to_disk(&self, file_name: &str) -> Result<(), anyhow::Error> {
+    pub fn save_ir_to_disk(&self, file_name: &str) -> std::result::Result<(), BinaryProgramLoadError> {
         let bytes = postcard::to_stdvec(&self.source)?;
         fs::write(file_name, bytes)?;
         Ok(())
     }
 
-    pub fn load_from_disk(path: &str) -> Result<Self, anyhow::Error> {
+    pub fn load_from_disk(path: &str) -> std::result::Result<Self, BinaryProgramLoadError> {
         let bytes = fs::read(path)?;
         let instructions = postcard::from_bytes::<Vec<Instruction>>(&bytes)?;
         let program = Program::new(instructions);
         Ok(program)
     }
 
-    fn debug(&self, instruction: Instruction) {
-        if self.debug && !matches!(instruction, Instruction::NONE) {
+    fn debug(&self, instruction: &Instruction) {
+        if self.debug && !matches!(instruction, &Instruction::NONE) {
             debug!("{:?}", self.memory);
         }
     }
 
-    pub fn recover_functions(&mut self) {
+    pub fn recover_functions(&mut self) -> ResultIgnoringOk {
         for instruction in self.source.iter_mut() {
             if let Instruction::CALL(f) = instruction {
                 if f.func.is_none() {
-                    f.recover(&mut self.memory);
+                    f.recover(&mut self.memory)?;
                 }
             }
         }
+        Ok(())
     }
 
 }

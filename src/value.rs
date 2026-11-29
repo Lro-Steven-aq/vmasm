@@ -38,6 +38,12 @@ impl Value {
             Self::Pointer(_) => Self::Pointer(v as usize),
         }
     }
+    pub fn as_i32(&self) -> i32 {
+        match self {
+            Self::Integer(v) => *v,
+            _ => 0,
+        }
+    }
 }
 
 impl FromStr for Value {

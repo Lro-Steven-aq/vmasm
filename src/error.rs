@@ -17,3 +17,48 @@ impl Display for ValueParseError {
         }
     }
 }
+
+
+#[derive(Debug, Error)]
+pub enum VirtualMachineError {
+
+    #[error("Divided by zero")]
+    ZeroDivision,
+
+    #[error("The stack is empty(length of it is 0)")]
+    EmptyStack,
+
+    #[error("Can not find the Onject in heap memory with index: {0}")]
+    HeapOutOfIndex(usize),
+
+    #[error("Type not match, expected {expected}, found {found}")]
+    TypeNotMatch{expected: String, found: String},
+
+    #[error("Unknown function is called, name: {0}")]
+    UnknownFunctionCalling(String),
+
+    #[error("Io exception: {0}")]
+    Io(#[from] std::io::Error),
+
+    #[error("Error to parse: {0}")]
+    ParseValue(#[from] self::ValueParseError),
+
+    #[error("Runtime exception: {0}")]
+    RuntimeError(String),
+
+}
+
+pub type Result<OkType> = std::result::Result<OkType, VirtualMachineError>;
+pub type ResultIgnoringOk = Result<()>;
+
+
+
+#[derive(Debug, Error)]
+pub enum BinaryProgramLoadError {
+
+    #[error("Maybe file type not satisified: {0}")]
+    FileTypeLoad(#[from] postcard::Error),
+
+    #[error("Error to write to file: {0}")]
+    AccessToWrite(#[from] std::io::Error)
+}

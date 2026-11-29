@@ -3,12 +3,9 @@ use std::{fmt::Debug, fs, io::{Write, stdin, stdout}, rc::Rc};
 use log::{debug, error, warn};
 use serde::{Deserialize, Serialize};
 
-use crate::{instruction::Instruction, 
-    memory::Memory, 
-    parser::parse, 
-    program::Program, 
-    types::Printable, 
-    value::Value};
+use crate::{
+    error::{ResultIgnoringOk, VirtualMachineError}, instruction::Instruction, memory::Memory, parser::parse, program::Program, types::Printable, value::Value
+};
 
 mod string;
 mod utils;
@@ -48,13 +45,13 @@ fn none(__memory: &mut Memory) {
 }
 
 fn print(memory: &mut Memory) {
-    let val = memory.pop();
+    let val = memory.pop_or_default();
     val.print(memory);
     flush_stdio();
 }
 
 fn print_char(memory: &mut Memory) {
-    let val = memory.pop();
+    let val = memory.pop_or_default();
     match val {
         Value::Integer(i) => print!("{}", char::from_u32(i as u32).unwrap_or('\0')),
         _ => val.print(memory),
@@ -68,14 +65,15 @@ fn read_char(memory: &mut Memory) {
     match stdin.read_line(&mut buffer) {
         Ok(_) => {},
         Err(e) => {
-            debug!("Error to read line: {e}");
+            error!("Io Error, Error to read a line: {e}");
+            panic!()
         },
     };
-    memory.push(Box::new(Value::Character(buffer.chars().next().unwrap() as u8)));
+    memory.stack.push(Value::Character(buffer.chars().next().unwrap() as u8));
 }
 
 fn print_number(memory: &mut Memory) {
-    let val = memory.pop();
+    let val = memory.pop_or_default();
     match val {
         Value::Character(ch) => print!("{}", ch),
         _ => val.print(memory),
@@ -86,15 +84,21 @@ fn print_number(memory: &mut Memory) {
 fn read_number(memory: &mut Memory) {
     let stdin = stdin();
     let mut buffer = String::new();
-    stdin.read_line(&mut buffer).unwrap();
-    let number = match buffer.trim().parse::<i32>() {
-        Ok(v) => v,
+    match stdin.read_line(&mut buffer) {
+        Ok(_) => {},
         Err(e) => {
-            error!("Error to Read Number From Console: {e}");
-            panic!();
+            error!("Io Error, Error to read a line: {e}");
+            panic!()
         },
     };
-    memory.push(Box::new(Value::Integer(number)));
+    let number = match buffer.trim().parse::<i32>() {
+        Ok(n) => n,
+        Err(e) => {
+            error!("Parse Int Error: {e}, when parsing {buffer}");
+            panic!()
+        },
+    };
+    memory.stack.push(Value::Integer(number));
 }
 
 fn extended_function(function_name: &str) -> Function {
@@ -121,9 +125,11 @@ impl PartialEq for Function {
 }
 
 impl Function {
-    pub fn recover(&mut self, _memory: &mut Memory) {
+
+    #[allow(unused)]
+    pub fn recover(&mut self, _memory: &mut Memory) -> ResultIgnoringOk {
         if self.func.is_some() {
-            return;
+            return Ok(());
         }
 
         // 内置函数不会到这里来，数学可证。
@@ -148,28 +154,43 @@ impl Function {
             Some(v) => v,
             None => {
                 debug!("Loading function `{}` from `{source_path}`", self.name);
-                match fs::read_to_string(&source_path) {
-                    Ok(content) => parse(&content),
+                let content = match fs::read_to_string(&source_path) {
+                    Ok(content) => content,
                     Err(e) => {
                         error!(
                             "Unable to load function `{}` from `{ir_path}` or `{source_path}`: {e}",
                             self.name
                         );
-                        return;
+                        return Err(VirtualMachineError::UnknownFunctionCalling(self.name.clone()));
                     }
+                };
+                let instructions = parse(&content);
+
+                // 先编译成 IR，后续调用直接读 IR。
+                let program = Program::new(instructions.clone());
+                if let Err(e) = program.save_ir_to_disk(&ir_path) {
+                    warn!("Unable to save function IR `{ir_path}`: {e}");
                 }
+
+                instructions
             }
         };
 
+        let function_name = self.name.clone();
         self.func = Some(Rc::new(move |memory: &mut Memory| {
             let mut function = Program::new(instructions.clone());
             // 把调用者的内存交给函数执行，结束后再还回去。
-            let caller_memory = std::mem::replace(memory, Memory::new());
+            let caller_memory = std::mem::take(memory);
             function.set_memory(caller_memory);
-            function.recover_functions();
-            function.execute();
+            if let Err(e) = function.recover_functions() {
+                error!("Function `{function_name}` recovery failed: {e}");
+            }
+            if let Err(e) = function.execute() {
+                error!("Function `{function_name}` execution failed: {e}");
+            }
             *memory = function.get_cloned_memory();
         }));
+        Ok(())
     }
 }
 
@@ -177,7 +198,7 @@ fn flush_stdio() {
     match stdout().flush() {
         Ok(_) => {},
         Err(e) => {
-            error!("Flush error: {}", e);
+            error!("Error to flash the stdio: {e}")
         },
     }
 }

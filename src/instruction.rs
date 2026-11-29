@@ -13,6 +13,7 @@ pub enum Instruction {
     CLEAR(),
     REMOVE(),
     PUSH(Box<value::Value>),
+    SWAP(),
 
     //
 
