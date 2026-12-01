@@ -35,7 +35,7 @@ fn parse_one_line(line: &str, current_pc: usize) -> Result<Instruction> {
     let e = line.split(" ").collect::<Vec<&str>>();
     let command = get_command(&e);
     let instruction = match command {
-        "none" | "nope" | "null" => parse_none(),
+        "none" | "nope" | "null" | "" => parse_none(),
         "copy" | "cp" | "dup" | "duplicate" => parse_copy(),
         "clear" | "cls" => parse_clear(),
         "remove" | "pop" | "delete" | "rm" | "del" => parse_remove(),

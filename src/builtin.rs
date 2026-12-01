@@ -35,6 +35,10 @@ pub fn from_string_to_function(value: &str) -> Function {
         "print_num" | "printnum" | "print_number" | "printnumber" => Function::new(print_number, "print_number"),
         "get_num" | "getnum" | "get_number" | "getnumber" | "read_num" | "read_number" | "readnum" | "readnumber" => Function::new(read_number, "read_number"), 
 
+        "type/as_int" | "type/as_integer" | "type/asint" | "type/asinteger" => Function::new(as_integer, "as_integer"),
+        "type/as_char" | "type/as_character" | "type/aschar" | "type/ascharacter" => Function::new(as_character, "as_character"),
+        "type/as_ptr" | "type/as_pointer" | "type/asptr" | "type/aspointer" => Function::new(as_pointer, "as_pointer"),
+
         "string/length" | "string/len" => Function::new(string::string_length, "string/length"),
         "string/concat" | "string/add" => Function::new(string::string_concat, "string/concat"),
         "string/pushchar" | "string/push_char" | "string/pushch" | "string/push" => Function::new(string::string_push_char, "string/push_char"),
@@ -100,6 +104,49 @@ fn read_number(memory: &mut Memory) {
         },
     };
     memory.stack.push(Value::Integer(number));
+}
+
+fn as_integer(memory: &mut Memory) {
+    let val = match memory.stack.pop() {
+        Some(v) => v,
+        None => return,
+    };
+
+    memory.stack.push(
+        match val {
+            Value::Character(ch) => Value::Integer(ch as i32),
+            Value::Integer(i) => Value::Integer(i),
+            Value::Pointer(ptr) => Value::Integer(ptr as i32),
+        }
+    )
+}
+
+fn as_character(memory: &mut Memory) {
+    let val = match memory.stack.pop() {
+        Some(v) => v,
+        None => return,
+    };
+    memory.stack.push(
+        match val {
+            Value::Character(ch) => Value::Character(ch),
+            Value::Integer(i) => Value::Character(i as u8),
+            Value::Pointer(ptr) => Value::Character(ptr as u8),
+        }
+    );
+}
+
+fn as_pointer(memory: &mut Memory) {
+    let val = match memory.stack.pop() {
+        Some(v) => v,
+        None => return,
+    };
+    memory.stack.push(
+        match val {
+            Value::Character(ch) => Value::Pointer(ch as usize),
+            Value::Integer(i) => Value::Pointer(i as usize),
+            Value::Pointer(ptr) => Value::Pointer(ptr),
+        }
+    );
 }
 
 fn extended_function(function_name: &str) -> Function {
