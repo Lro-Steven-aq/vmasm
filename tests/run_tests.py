@@ -103,15 +103,24 @@ def check_external_ir(relative_path: str, expected: str, ir_relative: str) -> bo
     return False
 
 
+def cleanup_function_ir() -> None:
+    """Remove cached IR for functions provided by this test suite."""
+    for name in ("lib/newstring.ir", "lib/test_ir_compile.ir"):
+        (ROOT / name).unlink(missing_ok=True)
+
+
 def cleanup_ir() -> None:
     for pattern in ("tests/*.ir", "tests/errors/*.ir"):
         for path in ROOT.glob(pattern):
             path.unlink(missing_ok=True)
+    cleanup_function_ir()
 
 
 def main() -> int:
     if not build():
         return 1
+
+    cleanup_function_ir()
 
     passed = 0
     failed = 0

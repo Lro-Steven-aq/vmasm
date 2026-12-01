@@ -13,7 +13,7 @@ pub fn parse_command_line(mut command_line: Vec<String>) -> ResultIgnoringOk {
         "#)
     }
 
-    let action = match command_line.get(0) {
+    let action = match command_line.first() {
         Some(v) => v,
         None => {
             error!("Missing Action Command!");
@@ -46,7 +46,7 @@ fn compile(file_path: &str) -> ResultIgnoringOk {
     if file_path.is_empty() {
         missing_file_path()?;
     }
-    let code = fs::read_to_string(&file_path)?;
+    let code = fs::read_to_string(file_path)?;
     let instructions = parse(&code)?;
     let program = Program::new(instructions);
     let ir_path = format!("{file_path}.ir");
@@ -64,7 +64,7 @@ fn run(file_path: &str, debug: bool) -> ResultIgnoringOk {
     if file_path.is_empty() {
         missing_file_path()?;
     }
-    match Program::load_from_disk(&file_path) {
+    match Program::load_from_disk(file_path) {
         Ok(program) => run_binary(program, debug)?,
         Err(_) => run_source(file_path, debug)?,
     }
@@ -79,7 +79,7 @@ fn run_binary(mut program: Program, debug: bool) -> ResultIgnoringOk {
 }
 
 fn run_source(file_path: &str, debug: bool) -> ResultIgnoringOk {
-    let content = match fs::read_to_string(&file_path) {
+    let content = match fs::read_to_string(file_path) {
         Ok(v) => v,
         Err(e) => {
             error!("`{file_path}` is neither a valid IR nor a UTF-8 source file: {e}");
@@ -96,7 +96,9 @@ fn run_source(file_path: &str, debug: bool) -> ResultIgnoringOk {
         Ok(_) => {},
         Err(__e) => {
             error!("Unable to Save.");
-            return Err(VirtualMachineError::Io(io::Error::new(io::ErrorKind::Other, "Can't save the IR as byte stream of instructions")));
+            return Err(
+                VirtualMachineError::Io(io::Error::other(
+                    "Can't save the IR as byte stream of instructions")));
         },
     };
     program.execute()?;
@@ -139,7 +141,7 @@ fn __interact() -> ResultIgnoringOk {
 
 fn missing_file_path() -> ResultIgnoringOk {
     error!("Missing File Path!");
-    return Err(VirtualMachineError::Io(
-        io::Error::new(io::ErrorKind::Other, "You may miss the argument: `file_path`")
-    ));
+    Err(VirtualMachineError::Io(
+        io::Error::other("You may miss the argument: `file_path`")
+    ))
 }

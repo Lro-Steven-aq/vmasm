@@ -17,7 +17,7 @@ pub fn parse(input: &str) -> Result<Vec<Instruction>> {
     let mut result = Vec::<Instruction>::new();
     for line in input.split("\n") {
         let current_pc = result.len();
-        result.push(parse_one_line(&line.trim(), current_pc)?);
+        result.push(parse_one_line(line.trim(), current_pc)?);
     }
 
     Ok(result)
@@ -26,7 +26,7 @@ pub fn parse(input: &str) -> Result<Vec<Instruction>> {
 
 fn get_command<'a>(e: &Vec<&'a str>) -> &'a str {
     match e.first() {
-        Some(v) => *v,
+        Some(v) => v,
         None => "",
     }
 }
@@ -58,7 +58,7 @@ fn parse_one_line(line: &str, current_pc: usize) -> Result<Instruction> {
 
         "#" => parse_comment(),
 
-        _ => parse_none(),
+        _ => unknown_instruction(command),
     }?;
     Ok(instruction)
 }
@@ -89,10 +89,10 @@ fn parse_push(mut e: Vec<&str>) -> Result<Instruction> {
         Some(v) => *v,
         None => "",
     };
-    if val == "" {
+    if val.is_empty() {
         return Err(VirtualMachineError::RuntimeError("Missing an argument of `push`".to_string()));
     }
-    Ok(Instruction::PUSH(Box::new(value::from_str(val))))
+    Ok(Instruction::PUSH(value::from_str(val)))
 }
 
 fn parse_swap(__e: Vec<&str>) -> Result<Instruction> {
@@ -167,7 +167,7 @@ fn parse_call(mut e: Vec<&str>) -> Result<Instruction> {
     let function_name = match e.first() {
         Some(v) => *v,
         None => return Err(VirtualMachineError::UnknownFunctionCalling(
-            format!("Unknown Function.")
+            "Unknown Function.".to_string()
         )),
     };
     let func = builtin::from_string_to_function(function_name);
@@ -229,9 +229,24 @@ fn parse_new(mut e: Vec<&str>) -> Result<Instruction> {
         Some(v) => *v,
         None => return Err(VirtualMachineError::RuntimeError("Missing type name".to_string())),
     };
-    Ok(Instruction::NEW(type_name.to_string()))
+    e.remove(0);
+
+    let __candidate_args: Vec<String> = e.into_iter().map(String::from).collect();
+    let args: Option<Vec<String>> = if __candidate_args.is_empty() {
+        None
+    } else {
+        Some(__candidate_args)
+    };
+
+    Ok(Instruction::NEW(type_name.to_string(), args))
 }
 
+/// Do Nothing.
+/// Only Returns a `Result<_>`, following the return_type with others.
 fn parse_comment() -> Result<Instruction> {
     Ok(Instruction::COMMENT())
+}
+
+fn unknown_instruction(command: &str) -> Result<Instruction> {
+    Err(VirtualMachineError::UnknownInstruction(command.to_string()))
 }

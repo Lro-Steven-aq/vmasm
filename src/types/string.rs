@@ -2,7 +2,7 @@ use std::any;
 
 use serde::{Deserialize, Serialize};
 
-use crate::memory::Memory;
+use crate::{error::VirtualMachineError, memory::Memory};
 
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -19,9 +19,11 @@ impl String {
         &self.content
     }
 
-    /// 目前 String 的默认加载结果为空串。
-    pub fn deserialize() -> Result<Box<dyn super::Object>, std::string::String> {
-        Ok(Box::new(Self::default()))
+    /// 从 `NEW string ...` 的参数构造一个 String。
+    pub fn deserialize(
+        args: Vec<std::string::String>,
+    ) -> Result<Box<dyn super::Object>, VirtualMachineError> {
+        Ok(Box::new(Self::new(args.join(" "))))
     }
 
     pub fn length(&self) -> usize {
@@ -62,7 +64,7 @@ impl super::Object for String {
 }
 
 impl super::Printable for String {
-    fn print(&self, __memory: &mut Memory) -> () {
+    fn print(&self, __memory: &mut Memory) {
         print!("{}", self.content)
     }
 }

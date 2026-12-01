@@ -22,6 +22,9 @@ impl Display for ValueParseError {
 #[derive(Debug, Error)]
 pub enum VirtualMachineError {
 
+    #[error("Unknown Instruction: {0}")]
+    UnknownInstruction(String),
+
     #[error("Divided by zero")]
     ZeroDivision,
 
@@ -42,6 +45,9 @@ pub enum VirtualMachineError {
 
     #[error("Error to parse: {0}")]
     ParseValue(#[from] self::ValueParseError),
+
+    #[error("Unable to deserialize this. Info: {0}")]
+    DeserializePanic(String),
 
     #[error("Runtime exception: {0}")]
     RuntimeError(String),

@@ -12,7 +12,7 @@ pub enum Instruction {
     COPY(),
     CLEAR(),
     REMOVE(),
-    PUSH(Box<value::Value>),
+    PUSH(value::Value),
     SWAP(),
 
     //
@@ -45,7 +45,7 @@ pub enum Instruction {
     LOADI(),
 
     /// Create a heap object by type name, push Pointer(addr).
-    NEW(String),
+    NEW(String, Option<Vec<String>>),
 
     COMMENT(), // 注释指令
 }

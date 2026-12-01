@@ -10,10 +10,11 @@ use crate::{
 mod string;
 mod utils;
 
+type RawFunction = Rc<dyn Fn(&mut Memory)>;
 
 #[derive(Clone, Serialize, Deserialize)]
 pub struct FunctionPointer {
-    #[serde(skip)] pub func: Option<Rc<dyn Fn(&mut Memory)>>,
+    #[serde(skip)] pub func: Option<RawFunction>,
     pub name: String,
 }
 

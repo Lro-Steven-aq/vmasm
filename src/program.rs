@@ -73,7 +73,7 @@ impl Program {
             Instruction::MINUS() => self.memory.minus()?,
             Instruction::MULTIPLE() => self.memory.multiply()?,
             Instruction::NONE => self.memory.none(),
-            Instruction::PUSH(val) => self.memory.push(val.clone())?,
+            Instruction::PUSH(val) => self.memory.push(*val)?,
             Instruction::REMOVE() => self.memory.remove()?,
             Instruction::EXIT() => {
                 self.memory.exit();
@@ -83,7 +83,7 @@ impl Program {
             Instruction::LOAD(index) => self.memory.load(*index)?,
             Instruction::STOREI() => self.memory.storei()?,
             Instruction::LOADI() => self.memory.loadi()?,
-            Instruction::NEW(type_name) => self.memory.new_object(&type_name)?,
+            Instruction::NEW(type_name, args) => self.memory.new_object(type_name, args)?,
             Instruction::COMMENT() => {/*ignored */}
         }
         self.debug(&instruction);
@@ -134,10 +134,8 @@ impl Program {
 
     pub fn recover_functions(&mut self) -> ResultIgnoringOk {
         for instruction in self.source.iter_mut() {
-            if let Instruction::CALL(f) = instruction {
-                if f.func.is_none() {
-                    f.recover(&mut self.memory)?;
-                }
+            if let Instruction::CALL(f) = instruction && f.func.is_none() {
+                f.recover(&mut self.memory)?;
             }
         }
         Ok(())

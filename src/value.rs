@@ -49,7 +49,7 @@ impl Value {
 impl FromStr for Value {
     type Err = error::ValueParseError;
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        return Result::Ok(from_str(s));
+        Result::Ok(from_str(s))
     }
 }
 
@@ -149,7 +149,7 @@ impl Display for HeapValue {
 }
 
 impl Printable for Value {
-    fn print(&self, memory: &mut Memory) -> () {
+    fn print(&self, memory: &mut Memory) {
         match self {
             Self::Character(ch) => print!("{}", (*ch) as char),
             Self::Integer(i) => print!("{}", *i),
@@ -166,7 +166,7 @@ impl Printable for Value {
 
 ////////////////////////////////
 pub fn from_str(value: &str) -> Value {
-    if value == "" {
+    if value.is_empty() {
         return Value::Integer(0);
     }
 

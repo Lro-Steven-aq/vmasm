@@ -94,8 +94,8 @@ impl Memory {
         Ok(())
     }
 
-    pub fn push(&mut self, val: Box<Value>) -> ResultIgnoringOk {
-        self.stack.push(*val);
+    pub fn push(&mut self, val: Value) -> ResultIgnoringOk {
+        self.stack.push(val);
         Ok(())
     }
 
@@ -195,8 +195,9 @@ impl Memory {
     }
 
     /// 按类型名创建堆对象，并把指针压栈。
-    pub fn new_object(&mut self, type_name: &str) -> ResultIgnoringOk {
-        match crate::types::deserialize(type_name) {
+    pub fn new_object(&mut self, type_name: &str, args: &Option<Vec<String>>) -> ResultIgnoringOk {
+        let args = args.clone().unwrap_or_default();
+        match crate::types::deserialize(type_name, args) {
             Ok(object) => {
                 let index = self.next_heap_index();
                 self.heap.insert(index, HeapValue::Object(object));
@@ -233,7 +234,7 @@ mod tests {
     #[test]
     fn new_string_object_pushes_pointer() {
         let mut memory = Memory::new();
-        memory.new_object("string");
+        memory.new_object("string", &None);
 
         assert_eq!(memory.stack.last(), Some(&Value::Pointer(0)));
         assert!(matches!(memory.heap.get(&0), Some(HeapValue::Object(_))));
@@ -242,7 +243,7 @@ mod tests {
     #[test]
     fn load_object_returns_pointer() {
         let mut memory = Memory::new();
-        memory.new_object("string");
+        memory.new_object("string", &None);
         memory.pop_or_default();
 
         memory.load(0);
