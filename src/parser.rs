@@ -1,17 +1,26 @@
 use log::error;
 
-use crate::{builtin, control::Block, instruction::Instruction, value::{self, Value}};
+use crate::{
+    builtin, 
+    control::Block, 
+    error::{
+        Result, 
+        VirtualMachineError
+    }, 
+    instruction::Instruction, 
+    value
+};
 
 
 
-pub fn parse(input: &str) -> Vec<Instruction> {
+pub fn parse(input: &str) -> Result<Vec<Instruction>> {
     let mut result = Vec::<Instruction>::new();
     for line in input.split("\n") {
         let current_pc = result.len();
-        result.push(parse_one_line(&line.trim(), current_pc));
+        result.push(parse_one_line(&line.trim(), current_pc)?);
     }
 
-    result
+    Ok(result)
 }
 
 
@@ -22,10 +31,10 @@ fn get_command<'a>(e: &Vec<&'a str>) -> &'a str {
     }
 }
 
-fn parse_one_line(line: &str, current_pc: usize) -> Instruction {
+fn parse_one_line(line: &str, current_pc: usize) -> Result<Instruction> {
     let e = line.split(" ").collect::<Vec<&str>>();
-    let command = get_command(&e).to_lowercase();
-    match command.as_str() {
+    let command = get_command(&e);
+    let instruction = match command {
         "none" | "nope" | "null" => parse_none(),
         "copy" | "cp" | "dup" | "duplicate" => parse_copy(),
         "clear" | "cls" => parse_clear(),
@@ -43,78 +52,79 @@ fn parse_one_line(line: &str, current_pc: usize) -> Instruction {
         "exit" | "quit" | "halt" => parse_exit(),
         "store" => parse_store(e),
         "load" => parse_load(e),
-        "storei" | "store_indirect" => Instruction::STOREI(),
-        "loadi" | "load_indirect" => Instruction::LOADI(),
+        "storei" | "store_indirect" => parse_storei(),
+        "loadi" | "load_indirect" => parse_loadi(),
         "new" => parse_new(e),
 
-        _ => Instruction::NONE
-    }
+        "#" => parse_comment(),
+
+        _ => parse_none(),
+    }?;
+    Ok(instruction)
 }
 
-fn parse_none() -> Instruction {
-    Instruction::NONE
+fn parse_none() -> Result<Instruction> {
+    Ok(Instruction::NONE)
 }
 
-fn parse_copy() -> Instruction {
+fn parse_copy() -> Result<Instruction> {
     // its a copy command.
     // it has no argument.
-    Instruction::COPY()
+    Ok(Instruction::COPY())
 }
 
-fn parse_clear() -> Instruction {
+fn parse_clear() -> Result<Instruction> {
     // clear command.
-    Instruction::CLEAR()
+    Ok(Instruction::CLEAR())
 }
 
-fn parse_remove() -> Instruction {
+fn parse_remove() -> Result<Instruction> {
     // remove command.
-    Instruction::REMOVE()
+    Ok(Instruction::REMOVE())
 }
 
-fn parse_push(mut e: Vec<&str>) -> Instruction {
+fn parse_push(mut e: Vec<&str>) -> Result<Instruction> {
     e.remove(0);
     let val = match e.first() {
         Some(v) => *v,
         None => "",
     };
-    let value = if val == "" {
-        Value::default()
-    } else {
-        value::from_str(&val)
-    };
-    Instruction::PUSH(Box::new(value))
+    if val == "" {
+        return Err(VirtualMachineError::RuntimeError("Missing an argument of `push`".to_string()));
+    }
+    Ok(Instruction::PUSH(Box::new(value::from_str(val))))
 }
 
-fn parse_swap(__e: Vec<&str>) -> Instruction {
-    Instruction::SWAP()
+fn parse_swap(__e: Vec<&str>) -> Result<Instruction> {
+    Ok(Instruction::SWAP())
 }
 
-fn parse_add() -> Instruction {
+fn parse_add() -> Result<Instruction> {
     // add comand.
-    Instruction::ADD()
+    Ok(Instruction::ADD())
 }
 
-fn parse_minus() -> Instruction {
-    Instruction::MINUS()
+fn parse_minus() -> Result<Instruction> {
+    Ok(Instruction::MINUS())
 }
 
-fn parse_multiple() -> Instruction {
-    Instruction::MULTIPLE()
+fn parse_multiple() -> Result<Instruction> {
+    Ok(Instruction::MULTIPLE())
 }
 
-fn parse_divide() -> Instruction {
-    Instruction::DIVIDE()
+fn parse_divide() -> Result<Instruction> {
+    Ok(Instruction::DIVIDE())
 }
 
-fn parse_cmp() -> Instruction {
-    Instruction::CMP()
+fn parse_cmp() -> Result<Instruction> {
+    Ok(Instruction::CMP())
 }
 
-fn parse_jump(mut e: Vec<&str>, current_pc: usize, conditional: bool) -> Instruction {
+fn parse_jump(mut e: Vec<&str>, current_pc: usize, conditional: bool) -> Result<Instruction> {
     e.remove(0);
     let target = match e.first() {
         Some(v) => *v,
-        None => "",
+        None => return Err(VirtualMachineError::RuntimeError("Missing Jump Target".to_string())),
     };
 
     let target_pc = if let Some(offset) = target.strip_prefix('+') {
@@ -137,42 +147,43 @@ fn parse_jump(mut e: Vec<&str>, current_pc: usize, conditional: bool) -> Instruc
     let block = match target_pc {
         Some(pc) => Block {
             start_pc: pc,
-            end_pc: pc, // end_pc 暂不参与跳转
+            end_pc: pc, // end_pc 不参与跳转
         },
         None => {
             error!("Invalid Jump Target: {target}");
-            return Instruction::NONE;
+            return Err(VirtualMachineError::RuntimeError("Invalid Jump Target".to_string()));
         }
     };
 
     if conditional {
-        Instruction::JUMPIFTRUE(block)
+        Ok(Instruction::JUMPIFTRUE(block))
     } else {
-        Instruction::JUMP(block)
+        Ok(Instruction::JUMP(block))
     }
 }
 
-fn parse_call(mut e: Vec<&str>) -> Instruction {
+fn parse_call(mut e: Vec<&str>) -> Result<Instruction> {
     e.remove(0);
     let function_name = match e.first() {
         Some(v) => *v,
-        None => "none",
+        None => return Err(VirtualMachineError::UnknownFunctionCalling(
+            format!("Unknown Function.")
+        )),
     };
-    let func = builtin::from_string_to_function(function_name.to_lowercase().as_str());
-    Instruction::CALL(func)
+    let func = builtin::from_string_to_function(function_name);
+    Ok(Instruction::CALL(func))
 }
 
-fn parse_exit() -> Instruction {
-    Instruction::EXIT()
+fn parse_exit() -> Result<Instruction> {
+    Ok(Instruction::EXIT())
 }
 
-fn parse_store(mut e: Vec<& str>) -> Instruction {
+fn parse_store(mut e: Vec<& str>) -> Result<Instruction> {
     e.remove(0);
     let x = match e.first() {
         Some(v) => *v,
         None => {
-            error!("Missing Argument(s)!");
-            panic!();
+            return Err(VirtualMachineError::RuntimeError("Missing Argument(s)".to_string()));
         },
     };
     let v = match x.parse::<usize>() {
@@ -182,16 +193,15 @@ fn parse_store(mut e: Vec<& str>) -> Instruction {
             0
         },
     };
-    Instruction::STORE(v)
+    Ok(Instruction::STORE(v))
 }
 
-fn parse_load(mut e: Vec<& str>) -> Instruction {
+fn parse_load(mut e: Vec<& str>) -> Result<Instruction> {
     e.remove(0);
     let x = match e.first() {
         Some(v) => *v,
         None => {
-            error!("Missing Argument(s)!");
-            panic!();
+            return Err(VirtualMachineError::RuntimeError("Missing Argument(s)".to_string()));
         },
     };
     let v = match x.parse::<usize>() {
@@ -201,14 +211,27 @@ fn parse_load(mut e: Vec<& str>) -> Instruction {
             0
         },
     };
-    Instruction::LOAD(v)
+    Ok(Instruction::LOAD(v))
 }
 
-fn parse_new(mut e: Vec<&str>) -> Instruction {
+fn parse_storei() -> Result<Instruction> {
+    Ok(Instruction::STOREI())
+}
+
+fn parse_loadi() -> Result<Instruction> {
+    Ok(Instruction::LOADI())
+}
+
+
+fn parse_new(mut e: Vec<&str>) -> Result<Instruction> {
     e.remove(0);
     let type_name = match e.first() {
         Some(v) => *v,
-        None => "string",
+        None => return Err(VirtualMachineError::RuntimeError("Missing type name".to_string())),
     };
-    Instruction::NEW(type_name.to_string())
+    Ok(Instruction::NEW(type_name.to_string()))
+}
+
+fn parse_comment() -> Result<Instruction> {
+    Ok(Instruction::COMMENT())
 }

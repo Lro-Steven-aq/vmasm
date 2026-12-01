@@ -164,7 +164,7 @@ impl Function {
                         return Err(VirtualMachineError::UnknownFunctionCalling(self.name.clone()));
                     }
                 };
-                let instructions = parse(&content);
+                let instructions = parse(&content)?;
 
                 // 先编译成 IR，后续调用直接读 IR。
                 let program = Program::new(instructions.clone());

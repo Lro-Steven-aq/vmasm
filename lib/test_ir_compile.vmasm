@@ -1,4 +1,3 @@
 push 65
 call printch
-push 10
-call printch
+call newline

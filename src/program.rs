@@ -84,6 +84,7 @@ impl Program {
             Instruction::STOREI() => self.memory.storei()?,
             Instruction::LOADI() => self.memory.loadi()?,
             Instruction::NEW(type_name) => self.memory.new_object(&type_name)?,
+            Instruction::COMMENT() => {/*ignored */}
         }
         self.debug(&instruction);
         

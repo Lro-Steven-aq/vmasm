@@ -47,7 +47,7 @@ fn compile(file_path: &str) -> ResultIgnoringOk {
         missing_file_path()?;
     }
     let code = fs::read_to_string(&file_path)?;
-    let instructions = parse(&code);
+    let instructions = parse(&code)?;
     let program = Program::new(instructions);
     let ir_path = format!("{file_path}.ir");
     match program.save_ir_to_disk(&ir_path) {
@@ -87,7 +87,7 @@ fn run_source(file_path: &str, debug: bool) -> ResultIgnoringOk {
         }
     };
     let instructions = parse(&content);
-    let mut program = Program::new(instructions);
+    let mut program = Program::new(instructions?);
     program.recover_functions()?;
     program.set_debug(debug);
 
@@ -127,7 +127,7 @@ fn __interact() -> ResultIgnoringOk {
                 panic!();
             },
         };
-        let instructions = parse(&buffer);
+        let instructions = parse(&buffer)?;
         let mut program = Program::new(instructions);
         program.set_memory(std::mem::take(&mut memory));
         program.set_debug(true);

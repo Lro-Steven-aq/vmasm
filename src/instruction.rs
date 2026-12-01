@@ -22,7 +22,7 @@ pub enum Instruction {
     MULTIPLE(),
     DIVIDE(),
 
-    // CMP
+    // Compare: eq=0, gt=1, lt=-1
 
     CMP(),
 
@@ -47,6 +47,7 @@ pub enum Instruction {
     /// Create a heap object by type name, push Pointer(addr).
     NEW(String),
 
+    COMMENT(), // 注释指令
 }
 /*
     
