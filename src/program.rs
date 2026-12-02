@@ -54,7 +54,7 @@ impl Program {
     }
 
     /// Return: Is End Of Instructions?
-    fn __execute(&mut self) -> Result<bool> {
+    fn __step(&mut self) -> Result<bool> {
         let instruction = self.fetch();
         let mut jumped = false;
         match &instruction {
@@ -100,7 +100,7 @@ impl Program {
 
     pub fn execute(&mut self) -> ResultIgnoringOk {
         loop {
-            let is_eoi = self.__execute()?;
+            let is_eoi = self.__step()?;
             if is_eoi {
                 break Ok(());
             }
@@ -111,6 +111,11 @@ impl Program {
         if !jumped {
             self.pc += 1;
         }
+    }
+
+    pub fn step(&mut self) -> ResultIgnoringOk {
+        self.__step()?;
+        Ok(())
     }
 
     pub fn save_ir_to_disk(&self, file_name: &str) -> std::result::Result<(), BinaryProgramLoadError> {
@@ -139,6 +144,26 @@ impl Program {
             }
         }
         Ok(())
+    }
+
+    pub fn reset_pc(&mut self) {
+        self.pc = 0;
+    }
+
+    pub fn set_pc(&mut self, pc: usize) {
+        self.pc = pc;
+    }
+
+    pub fn current_pc(&self) -> usize {
+        self.pc
+    }
+
+    pub fn current_memory(&self) -> &Memory {
+        &self.memory
+    }
+
+    pub fn current_memory_mut(&mut self) -> &mut Memory {
+        &mut self.memory
     }
 
 }

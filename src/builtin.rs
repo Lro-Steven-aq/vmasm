@@ -7,7 +7,7 @@ use crate::{
     error::{ResultIgnoringOk, VirtualMachineError}, instruction::Instruction, memory::Memory, parser::parse, program::Program, types::Printable, value::Value
 };
 
-mod string;
+mod stdlib;
 mod utils;
 
 type RawFunction = Rc<dyn Fn(&mut Memory)>;
@@ -39,9 +39,9 @@ pub fn from_string_to_function(value: &str) -> Function {
         "type/as_char" | "type/as_character" | "type/aschar" | "type/ascharacter" => Function::new(as_character, "as_character"),
         "type/as_ptr" | "type/as_pointer" | "type/asptr" | "type/aspointer" => Function::new(as_pointer, "as_pointer"),
 
-        "string/length" | "string/len" => Function::new(string::string_length, "string/length"),
-        "string/concat" | "string/add" => Function::new(string::string_concat, "string/concat"),
-        "string/pushchar" | "string/push_char" | "string/pushch" | "string/push" => Function::new(string::string_push_char, "string/push_char"),
+        "string/length" | "string/len" => Function::new(stdlib::string::string_length, "string/length"),
+        "string/concat" | "string/add" => Function::new(stdlib::string::string_concat, "string/concat"),
+        "string/pushchar" | "string/push_char" | "string/pushch" | "string/push" => Function::new(stdlib::string::string_push_char, "string/push_char"),
         _ => extended_function(value), // 拓展！
     }
 }
