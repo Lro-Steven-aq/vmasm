@@ -35,13 +35,13 @@ pub fn from_string_to_function(value: &str) -> Function {
         "print_num" | "printnum" | "print_number" | "printnumber" => Function::new(print_number, "print_number"),
         "get_num" | "getnum" | "get_number" | "getnumber" | "read_num" | "read_number" | "readnum" | "readnumber" => Function::new(read_number, "read_number"), 
 
-        "type/as_int" | "type/as_integer" | "type/asint" | "type/asinteger" => Function::new(as_integer, "as_integer"),
-        "type/as_char" | "type/as_character" | "type/aschar" | "type/ascharacter" => Function::new(as_character, "as_character"),
-        "type/as_ptr" | "type/as_pointer" | "type/asptr" | "type/aspointer" => Function::new(as_pointer, "as_pointer"),
+        "std/type/as_int" | "std/type/as_integer" | "std/type/asint" | "std/type/asinteger" => Function::new(as_integer, "as_integer"),
+        "stdtype/as_char" | "std/type/as_character" | "std/type/aschar" | "std/type/ascharacter" => Function::new(as_character, "as_character"),
+        "std/type/as_ptr" | "std/type/as_pointer" | "std/type/asptr" | "std/type/aspointer" => Function::new(as_pointer, "as_pointer"),
 
-        "string/length" | "string/len" => Function::new(stdlib::string::string_length, "string/length"),
-        "string/concat" | "string/add" => Function::new(stdlib::string::string_concat, "string/concat"),
-        "string/pushchar" | "string/push_char" | "string/pushch" | "string/push" => Function::new(stdlib::string::string_push_char, "string/push_char"),
+        "std/string/length" | "std/string/len" => Function::new(stdlib::string::string_length, "string/length"),
+        "std/string/concat" | "string/add" => Function::new(stdlib::string::string_concat, "string/concat"),
+        "std/string/pushchar" | "std/string/push_char" | "std/string/pushch" | "std/string/push" => Function::new(stdlib::string::string_push_char, "string/push_char"),
         _ => extended_function(value), // 拓展！
     }
 }
