@@ -120,6 +120,7 @@ fn interact(__file_path: &str) -> ResultIgnoringOk {
 fn __interact() -> ResultIgnoringOk {
     
     let mut memory = Memory::new();
+    let mut program = Program::new(Vec::new());
     loop {
         let mut buffer = String::new();
         match stdin().read_line(&mut buffer) {
@@ -130,7 +131,8 @@ fn __interact() -> ResultIgnoringOk {
             },
         };
         let instructions = parse(&buffer)?;
-        let mut program = Program::new(instructions);
+        program.set_instructions(instructions);
+        program.reset_pc();
         program.set_memory(std::mem::take(&mut memory));
         program.set_debug(true);
         program.execute()?;

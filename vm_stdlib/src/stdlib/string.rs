@@ -1,7 +1,13 @@
 
 use log::warn;
 
-use crate::{builtin::utils::{get_value_as, get_value_as_mut}, memory::Memory, types::string, value::{HeapValue, Value}};
+use vm_core::{
+    memory::Memory,
+    types::string,
+    value::{HeapValue, Value},
+};
+
+use crate::utils::{get_value_as, get_value_as_mut};
 
 /// Note: It would not write back.
 fn get_string(memory: &mut Memory) -> Option<(string::String, usize)> {

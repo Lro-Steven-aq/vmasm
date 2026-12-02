@@ -1,0 +1,17 @@
+[package]
+name = "vm_runtime"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+dyn-clone.workspace = true
+env_logger.workspace = true
+log.workspace = true
+postcard.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+typetag.workspace = true
+
+vm_core.workspace = true
+vm_compiler.workspace = true
+vm_stdlib.workspace = true

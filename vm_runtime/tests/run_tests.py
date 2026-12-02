@@ -6,7 +6,8 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
-VM = ROOT / "target" / "debug" / "vm"
+WORKSPACE = ROOT.parent
+VM = WORKSPACE / "target" / "debug" / "vm_runtime"
 if sys.platform == "win32":
     VM = VM.with_suffix(".exe")
 
@@ -33,8 +34,8 @@ EXTERNAL_IR_TESTS = [
 
 def build() -> bool:
     result = subprocess.run(
-        ["cargo", "build", "--quiet"],
-        cwd=ROOT,
+        ["cargo", "build", "--quiet", "-p", "vm_runtime"],
+        cwd=WORKSPACE,
         capture_output=True,
         text=True,
     )

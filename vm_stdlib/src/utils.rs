@@ -1,9 +1,11 @@
 #![allow(unused)]
 use log::warn;
 
-use crate::{memory::Memory, types::Object, value::{HeapValue, Value}};
-
-
+use vm_core::{
+    memory::Memory,
+    types::Object,
+    value::{HeapValue, Value},
+};
 
 pub fn get_value_as<T: Object + Clone + Default>(memory: &mut Memory) -> Option<(T, usize)> {
     let x = memory.pop_or_default();
@@ -19,8 +21,8 @@ pub fn get_value_as<T: Object + Clone + Default>(memory: &mut Memory) -> Option<
             let mut obj = obj.clone(); // 修改副本，而非原指针。
             let any = obj.as_mut_any();
             let val = match any.downcast_mut::<T>() {
-                Some(s) => {s.clone()},
-                None => {T::default()},
+                Some(s) => s.clone(),
+                None => T::default(),
             };
             Some((val, index))
         },
@@ -34,7 +36,6 @@ pub fn get_value_as<T: Object + Clone + Default>(memory: &mut Memory) -> Option<
         },
     }
 }
-
 
 pub fn get_value_as_mut<T: Object + Clone + Default>(memory: &mut Memory) -> Option<(&mut T, usize)> {
     let x = memory.pop_or_default();

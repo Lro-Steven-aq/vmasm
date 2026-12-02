@@ -1,34 +1,30 @@
-use std::fs;
+use std::{collections::HashMap, fs};
 
 use log::debug;
+use vm_core::{
+    error::{BinaryProgramLoadError, Result, ResultIgnoringOk},
+    instruction::Instruction,
+    memory::Memory,
+};
 
-use crate::{
-    error::{
-        BinaryProgramLoadError, 
-        Result, ResultIgnoringOk
-    }, 
-    instruction::Instruction, 
-    memory::Memory
-    };
-
-
+use crate::builtin::{from_string_to_function, Function};
 
 pub struct Program {
     pc: usize,
     source: Vec<Instruction>,
     pub memory: Memory,
+    functions: HashMap<String, Function>,
 
-    debug: bool
+    debug: bool,
 }
 
-
 impl Program {
-
     pub fn new(instructions: Vec<Instruction>) -> Self {
-        Self { 
-            pc: 0, 
-            source: instructions, 
+        Self {
+            pc: 0,
+            source: instructions,
             memory: Memory::new(),
+            functions: HashMap::new(),
 
             debug: false,
         }
@@ -39,7 +35,7 @@ impl Program {
     }
 
     pub fn get_cloned_memory(&self) -> Memory {
-        self.memory.clone() /*看看能不能移出所有权。 */
+        self.memory.clone()
     }
 
     pub fn set_memory(&mut self, memory: Memory) {
@@ -59,7 +55,7 @@ impl Program {
         let mut jumped = false;
         match &instruction {
             Instruction::ADD() => self.memory.add()?,
-            Instruction::CALL(function) => self.memory.call(function.clone())?,
+            Instruction::CALL(name) => self.call_function(name)?,
             Instruction::CLEAR() => self.memory.clear()?,
             Instruction::COPY() => self.memory.copy()?,
             Instruction::DIVIDE() => self.memory.divide()?,
@@ -87,9 +83,8 @@ impl Program {
             Instruction::COMMENT() => {/*ignored */}
         }
         self.debug(&instruction);
-        
+
         self.update_pc(jumped);
-        
 
         if self.pc <= self.source.len() {
             Ok(false)
@@ -137,11 +132,38 @@ impl Program {
         }
     }
 
+    fn resolve_function(&mut self, name: &str) -> ResultIgnoringOk {
+        if self.functions.contains_key(name) {
+            return Ok(());
+        }
+
+        let mut function = from_string_to_function(name);
+        function.recover(&mut self.memory)?;
+        self.functions.insert(name.to_string(), function);
+        Ok(())
+    }
+
+    fn call_function(&mut self, name: &str) -> ResultIgnoringOk {
+        self.resolve_function(name)?;
+        let function = self
+            .functions
+            .get(name)
+            .cloned()
+            .ok_or_else(|| vm_core::error::VirtualMachineError::UnknownFunctionCalling(name.to_string()))?;
+        function.call(&mut self.memory)
+    }
+
     pub fn recover_functions(&mut self) -> ResultIgnoringOk {
-        for instruction in self.source.iter_mut() {
-            if let Instruction::CALL(f) = instruction && f.func.is_none() {
-                f.recover(&mut self.memory)?;
+        let mut names = Vec::new();
+        for instruction in &self.source {
+            match instruction {
+                Instruction::CALL(name) => names.push(name.clone()),
+                _ => {}
             }
+        }
+
+        for name in names {
+            self.resolve_function(&name)?;
         }
         Ok(())
     }
@@ -164,6 +186,11 @@ impl Program {
 
     pub fn current_memory_mut(&mut self) -> &mut Memory {
         &mut self.memory
+    }
+
+    pub fn set_instructions(&mut self, instructions: Vec<Instruction>) {
+        self.source = instructions;
+        self.functions.clear();
     }
 
 }

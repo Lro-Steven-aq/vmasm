@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{builtin::Function, control::Block, error::{Result, ResultIgnoringOk, VirtualMachineError}, value::{HeapValue, Value}};
+use crate::{control::Block, error::{Result, ResultIgnoringOk, VirtualMachineError}, value::{HeapValue, Value}};
 
 
 ///
@@ -113,18 +113,6 @@ impl Memory {
             false
         };
         Ok(val)
-    }
-
-    pub fn call(&mut self, function: Function) -> ResultIgnoringOk {
-        match function.func {
-            Some(f) => {
-                f(self);
-            },
-            None => {
-                return Err(VirtualMachineError::UnknownFunctionCalling(function.name));
-            },
-        }
-        Ok(())
     }
 
     pub fn swap(&mut self) -> ResultIgnoringOk {

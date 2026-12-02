@@ -1,14 +1,10 @@
 use log::error;
 
-use crate::{
-    builtin, 
-    control::Block, 
-    error::{
-        Result, 
-        VirtualMachineError
-    }, 
-    instruction::Instruction, 
-    value
+use vm_core::{
+    control::Block,
+    error::{Result, VirtualMachineError},
+    instruction::Instruction,
+    value,
 };
 
 
@@ -170,8 +166,7 @@ fn parse_call(mut e: Vec<&str>) -> Result<Instruction> {
             "Unknown Function.".to_string()
         )),
     };
-    let func = builtin::from_string_to_function(function_name);
-    Ok(Instruction::CALL(func))
+    Ok(Instruction::CALL(function_name.to_string()))
 }
 
 fn parse_exit() -> Result<Instruction> {
