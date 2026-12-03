@@ -1,32 +1,62 @@
+use std::collections::HashMap;
+use lazy_static::lazy_static;
+
+use log::warn;
 use vm_core::memory::Memory;
 
-use crate::stdlib::{stdio, string, types};
+use crate::stdlib::{
+    none::register_none,
+    stdio::register_stdio,
+    string::register_string,
+    types::register_type
+};
 
-pub type BuiltinFn = fn(&mut Memory);
+pub type BuiltinFunction = fn(&mut Memory);
+pub(crate) type FunctionTable = HashMap<String, (BuiltinFunction, String)>;
 
-fn none(_memory: &mut Memory) {}
+lazy_static! {
+    static ref FUNCTION_REGISTRY: FunctionTable = {
+        let mut tmp = FunctionTable::new();
+        tmp = initialize_builtin_functions(tmp);
+        tmp
+    };
+}
 
 /// Resolve a builtin name to its implementation and canonical name.
 #[rustfmt::skip]
-pub fn lookup(value: &str) -> Option<(BuiltinFn, &'static str)> {
-    let entry: (BuiltinFn, &'static str) = match value {
-        "none" | "" => (none, "none"),
-
-        "print" => (stdio::print, "print"),
-        "print_char" | "printchar" | "printch" => (stdio::print_char, "print_char"),
-        "get_char" | "getchar" | "getch" | "read_char" | "readchar" | "readch" => (stdio::read_char, "read_char"),
-        "print_num" | "printnum" | "print_number" | "printnumber" => (stdio::print_number, "print_number"),
-        "get_num" | "getnum" | "get_number" | "getnumber" | "read_num" | "read_number" | "readnum" | "readnumber" => (stdio::read_number, "read_number"),
-
-        "std/type/as_int" | "std/type/as_integer" | "std/type/asint" | "std/type/asinteger" => (types::as_integer, "as_integer"),
-        "std/type/as_char" | "std/type/as_character" | "std/type/aschar" | "std/type/ascharacter" => (types::as_character, "as_character"),
-        "std/type/as_ptr" | "std/type/as_pointer" | "std/type/asptr" | "std/type/aspointer" => (types::as_pointer, "as_pointer"),
-
-        "string/length" | "string/len" | "std/string/length" | "std/string/len" => (string::string_length, "string/length"),
-        "string/concat" | "string/add" | "std/string/concat" => (string::string_concat, "string/concat"),
-        "string/pushchar" | "string/push_char" | "string/pushch" | "string/push" | "std/string/pushchar" | "std/string/push_char" | "std/string/pushch" | "std/string/push" => (string::string_push_char, "string/push_char"),
-
-        _ => return None,
-    };
-    Some(entry)
+pub fn lookup(value: &str) -> Option<(BuiltinFunction, String)> {
+    FUNCTION_REGISTRY.get(value).cloned()
 }
+
+pub fn register(table: &mut FunctionTable, name: impl AsRef<str>, func: BuiltinFunction) {
+    let name = name.as_ref().to_string();
+    if !table.contains_key(&name) {
+        table.insert(name.clone(), (func, name));
+    } else {
+        warn!("[WARN] Function was declared: {name}");
+    }
+}
+
+fn initialize_builtin_functions(mut registry: FunctionTable) -> FunctionTable {
+    register_none(&mut registry);
+    register_native(&mut registry);
+    register_userlib(&mut registry);
+    register_stdio(&mut registry);
+    register_type(&mut registry);
+    register_string(&mut registry);
+    registry
+}
+
+fn register_native(registry: &mut FunctionTable) {
+    // TODO
+    /*load native library 
+    Path: lib/native/{posible_prefix}<library_name>.{posible_extension_name} */
+}
+
+fn register_userlib(registry: &mut FunctionTable) {
+    // TODO
+    // see `extended_function` and `Function::recover(&mut self)`
+    /*load functions defined by users
+    Path: lib/<user_function_name>.{vmasm/ir} */
+}
+

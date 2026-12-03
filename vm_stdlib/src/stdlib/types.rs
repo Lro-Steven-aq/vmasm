@@ -1,6 +1,8 @@
 use vm_core::{memory::Memory, value::Value};
 
-pub fn as_integer(memory: &mut Memory) {
+use crate::registry::{FunctionTable, register};
+
+fn as_integer(memory: &mut Memory) {
     let val = match memory.stack.pop() {
         Some(v) => v,
         None => return,
@@ -13,7 +15,7 @@ pub fn as_integer(memory: &mut Memory) {
     });
 }
 
-pub fn as_character(memory: &mut Memory) {
+fn as_character(memory: &mut Memory) {
     let val = match memory.stack.pop() {
         Some(v) => v,
         None => return,
@@ -25,7 +27,7 @@ pub fn as_character(memory: &mut Memory) {
     });
 }
 
-pub fn as_pointer(memory: &mut Memory) {
+fn as_pointer(memory: &mut Memory) {
     let val = match memory.stack.pop() {
         Some(v) => v,
         None => return,
@@ -35,4 +37,35 @@ pub fn as_pointer(memory: &mut Memory) {
         Value::Integer(i) => Value::Pointer(i as usize),
         Value::Pointer(ptr) => Value::Pointer(ptr),
     });
+}
+
+
+
+pub(crate) fn register_type(registry: &mut FunctionTable) {
+    for alias in [
+        "std/type/as_int", 
+        "std/type/as_integer", 
+        "std/type/asint", 
+        "std/type/asinteger"
+    ] {
+        register(registry, alias, as_integer);
+    }
+
+    for alias in [
+        "std/type/as_char", 
+        "std/type/as_character", 
+        "std/type/aschar", 
+        "std/type/ascharacter"
+    ] {
+        register(registry, alias, as_character);
+    }
+
+    for alias in [
+        "std/type/as_ptr", 
+        "std/type/as_pointer", 
+        "std/type/asptr", 
+        "std/type/aspointer"
+    ] {
+        register(registry, alias, as_pointer);
+    }
 }

@@ -1,6 +1,6 @@
-pub mod stdlib;
-pub mod utils;
+pub(crate) mod stdlib;
+pub(crate) mod utils;
 
 mod registry;
 
-pub use registry::{lookup, BuiltinFn};
+pub use registry::{lookup, BuiltinFunction};

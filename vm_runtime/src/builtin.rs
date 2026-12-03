@@ -21,10 +21,10 @@ pub struct FunctionPointer {
 }
 
 impl FunctionPointer {
-    pub fn new<F: Fn(&mut Memory) + 'static>(func: F, name: &str) -> Self {
+    pub fn new<F: Fn(&mut Memory) + 'static>(func: F, name: String) -> Self {
         Self {
             func: Some(Rc::new(func)),
-            name: name.to_string(),
+            name: name,
         }
     }
 }
@@ -32,7 +32,7 @@ impl FunctionPointer {
 pub type Function = FunctionPointer;
 
 pub fn from_string_to_function(value: &str) -> Function {
-    if let Some((func, canonical)) = vm_stdlib::lookup(&value.to_lowercase()) {
+    if let Some((func, canonical)) = vm_stdlib::lookup(value) {
         Function::new(func, canonical)
     } else {
         extended_function(value)
