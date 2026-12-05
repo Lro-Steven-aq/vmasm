@@ -1,0 +1,5 @@
+push 1
+call asin
+call print
+push 10
+call printch

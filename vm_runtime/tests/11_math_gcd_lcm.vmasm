@@ -1,0 +1,13 @@
+push 12
+push 18
+call gcd
+call print
+push 10
+call printch
+
+push 12
+push 18
+call lcm
+call print
+push 10
+call printch

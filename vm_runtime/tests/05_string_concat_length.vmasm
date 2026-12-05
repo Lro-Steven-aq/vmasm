@@ -1,0 +1,21 @@
+new string
+new string
+remove
+remove
+push cA
+push p0
+call std/string/push
+push cB
+push p1
+call std/string/push
+push cC
+push p1
+call std/string/push
+push p0
+push p1
+call std/string/concat
+push p1
+call std/string/length
+call printnum
+push 10
+call printch

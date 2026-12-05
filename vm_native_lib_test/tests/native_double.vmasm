@@ -1,0 +1,5 @@
+push 21
+call native_double
+call print
+push 10
+call printch

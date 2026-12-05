@@ -1,0 +1,24 @@
+new string
+copy
+push cH
+swap
+call std/string/push
+copy
+push cE
+swap
+call std/string/push
+copy
+push cL
+swap
+call std/string/push
+copy
+push cL
+swap
+call std/string/push
+copy
+push cO
+swap
+call std/string/push
+call print
+push 10
+call printch

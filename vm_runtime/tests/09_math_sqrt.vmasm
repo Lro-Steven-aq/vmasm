@@ -1,0 +1,5 @@
+push 9
+call sqrt
+call print
+push 10
+call printch

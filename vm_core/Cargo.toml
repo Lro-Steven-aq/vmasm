@@ -1,0 +1,12 @@
+[package]
+name = "vm_core"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+dyn-clone.workspace = true
+log.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+typetag.workspace = true
+postcard.workspace = true
