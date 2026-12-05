@@ -1,6 +1,14 @@
 use vm_core::{memory::Memory, value::Value};
 
-use crate::VmApi;
+#[repr(C)]
+pub struct VmApi {
+    pub push_integer: unsafe extern "C" fn(*mut Memory, i32) -> i32,
+    pub push_float: unsafe extern "C" fn(*mut Memory, f64) -> i32,
+    pub push_character: unsafe extern "C" fn(*mut Memory, u8) -> i32,
+    pub push_pointer: unsafe extern "C" fn(*mut Memory, usize) -> i32,
+    pub pop_integer: unsafe extern "C" fn(*mut Memory, *mut i32) -> i32,
+    pub pop_float: unsafe extern "C" fn(*mut Memory, *mut f64) -> i32,
+}
 
 pub(super) static VM_API: VmApi = VmApi {
     push_integer: api_push_integer,

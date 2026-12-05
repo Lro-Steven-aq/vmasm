@@ -1,3 +1,6 @@
+
+mod capi;
+
 use std::{
     collections::HashMap,
     ffi::{c_char, c_void, CStr},
@@ -19,19 +22,9 @@ use crate::{registry::capi::VM_API, stdlib::{
     types::register_type,
 }};
 
-mod capi;
+pub use capi::VmApi;
 
 pub type BuiltinFunction = fn(&mut Memory) -> ResultIgnoringOk;
-
-#[repr(C)]
-pub struct VmApi {
-    pub push_integer: unsafe extern "C" fn(*mut Memory, i32) -> i32,
-    pub push_float: unsafe extern "C" fn(*mut Memory, f64) -> i32,
-    pub push_character: unsafe extern "C" fn(*mut Memory, u8) -> i32,
-    pub push_pointer: unsafe extern "C" fn(*mut Memory, usize) -> i32,
-    pub pop_integer: unsafe extern "C" fn(*mut Memory, *mut i32) -> i32,
-    pub pop_float: unsafe extern "C" fn(*mut Memory, *mut f64) -> i32,
-}
 
 pub type CNativeFunction = unsafe extern "C" fn(*mut Memory, *const VmApi) -> i32;
 
@@ -50,6 +43,7 @@ type NativeRegisterCallback = unsafe extern "C" fn(
     name: *const c_char,
     func: CNativeFunction,
 );
+
 #[allow(improper_ctypes_definitions)]
 type NativeRegisterFunction =
     unsafe extern "C" fn(*mut c_void, NativeRegisterCallback, *const VmApi) -> i32;
