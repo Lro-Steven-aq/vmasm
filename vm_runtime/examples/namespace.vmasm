@@ -3,16 +3,16 @@ push cC
 push cB
 push cA
 new string
-call string/push
+call std/string/push
 push p0
-call string/push
+call std/string/push
 
 new string
-call string/push
+call std/string/push
 push p0
 push p1
-call string/concat
+call std/string/concat
 push p1
-call string/length
+call std/string/length
 call printnum
 call newline

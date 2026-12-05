@@ -11,7 +11,7 @@ use vm_core::{
 
 use crate::program::Program;
 
-type RawFunction = Rc<dyn Fn(&mut Memory)>;
+type RawFunction = Rc<dyn Fn(&mut Memory) -> ResultIgnoringOk>;
 
 #[derive(Clone, Serialize, Deserialize)]
 pub struct FunctionPointer {
@@ -21,7 +21,7 @@ pub struct FunctionPointer {
 }
 
 impl FunctionPointer {
-    pub fn new<F: Fn(&mut Memory) + 'static>(func: F, name: String) -> Self {
+    pub fn new<F: Fn(&mut Memory) -> ResultIgnoringOk + 'static>(func: F, name: String) -> Self {
         Self {
             func: Some(Rc::new(func)),
             name: name,
@@ -32,8 +32,30 @@ impl FunctionPointer {
 pub type Function = FunctionPointer;
 
 pub fn from_string_to_function(value: &str) -> Function {
-    if let Some((func, canonical)) = vm_stdlib::lookup(value) {
-        Function::new(func, canonical)
+    if let Some((entry, canonical)) = vm_stdlib::lookup(value) {
+        match entry {
+            vm_stdlib::BuiltinEntry::Rust(func) => {
+                Function::new(move |memory| func(memory), canonical)
+            },
+            vm_stdlib::BuiltinEntry::C(func) => {
+                let function_name = canonical.clone();
+                Function::new(
+                    move |memory| {
+                        let code = unsafe {
+                            func(memory as *mut Memory, vm_stdlib::native_api())
+                        };
+                        if code == 0 {
+                            Ok(())
+                        } else {
+                            Err(VirtualMachineError::RuntimeError(format!(
+                                "Native function `{function_name}` returned error code {code}"
+                            )))
+                        }
+                    },
+                    canonical,
+                )
+            },
+        }
     } else {
         extended_function(value)
     }
@@ -66,7 +88,7 @@ impl Function {
     pub fn call(&self, memory: &mut Memory) -> ResultIgnoringOk {
         match &self.func {
             Some(f) => {
-                f(memory);
+                f(memory)?;
                 Ok(())
             },
             None => Err(VirtualMachineError::UnknownFunctionCalling(self.name.clone())),
@@ -133,6 +155,7 @@ impl Function {
                 error!("Function `{function_name}` execution failed: {e}");
             }
             *memory = function.get_cloned_memory();
+            Ok(())
         }));
         Ok(())
     }

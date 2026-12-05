@@ -2,23 +2,23 @@ new string
 copy
 push cH
 swap
-call string/push
+call std/string/push
 copy
 push cE
 swap
-call string/push
+call std/string/push
 copy
 push cL
 swap
-call string/push
+call std/string/push
 copy
 push cL
 swap
-call string/push
+call std/string/push
 copy
 push cO
 swap
-call string/push
+call std/string/push
 call print
 push 10
 call printch

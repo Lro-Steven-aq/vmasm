@@ -1,0 +1,1557 @@
+cscope 15 $HOME/Projects/vm -q 0000000172 0000008843
+	@vm_api/include/vm_native.h
+
+1 #i‚de‡
+VM_NATIVE_H
+
+
+2 
+	#VM_NATIVE_H
+
+
+	)
+
+4 
+	~<°ddef.h
+>
+
+5 
+	~<°döt.h
+>
+
+7 
+VmMem‹y
+ 
+	tVmMem‹y
+;
+
+9 
+	sVmApi
+ {
+
+10 
+öt32_t
+ (*
+push_öãgî
+)(
+VmMem‹y
+ *
+	mmem‹y
+, i¡32_à
+	mvÆue
+);
+
+11 
+öt32_t
+ (*
+push_Êﬂt
+)(
+VmMem‹y
+ *
+	mmem‹y
+, 
+	mvÆue
+);
+
+12 
+öt32_t
+ (*
+push_ch¨a˘î
+)(
+VmMem‹y
+ *
+	mmem‹y
+, 
+uöt8_t
+ 
+	mvÆue
+);
+
+13 
+öt32_t
+ (*
+push_poöãr
+)(
+VmMem‹y
+ *
+	mmem‹y
+, 
+size_t
+ 
+	mvÆue
+);
+
+14 
+öt32_t
+ (*
+p›_öãgî
+)(
+VmMem‹y
+ *
+	mmem‹y
+, i¡32_à*
+	mout
+);
+
+15 
+öt32_t
+ (*
+p›_Êﬂt
+)(
+VmMem‹y
+ *
+	mmem‹y
+, *
+	mout
+);
+
+16 } 
+	tVmApi
+;
+
+18 
+	$öt32_t
+ (*
+	tVmN©iveFn
+)(
+	tVmMem‹y
+ *
+	tmem‹y
+, c⁄° 
+	tVmApi
+ *
+	t≠i
+);
+
+19 (*
+	tVmRegi°îCÆlback
+)(
+
+20 *
+	tªgi°ry
+,
+
+21 c⁄° *
+	t«me
+,
+
+22 
+	tVmN©iveFn
+ 
+	tfun˘i⁄
+
+
+25 
+öt32_t
+ 
+	`vm_ªgi°î_Æl
+(
+
+26 *
+ªgi°ry
+,
+
+27 
+VmRegi°îCÆlback
+ 
+ˇŒback
+,
+
+28 c⁄° 
+VmApi
+ *
+≠i
+
+
+	@vm_api/src/main.cpp
+
+1 
+	~<io°ªam
+>
+
+3 
+	$maö
+(
+¨gc
+, **
+¨gv
+) {
+
+4 
+°d
+::
+cout
+ << "hñlÿw‹ld!" << std::
+ídl
+;
+
+6 
+	}
+}
+
+	@vm_native_lib_test/include/vm_native.h
+
+1 #i‚de‡
+VM_NATIVE_H
+
+
+2 
+	#VM_NATIVE_H
+
+
+	)
+
+4 
+	~<°ddef.h
+>
+
+5 
+	~<°döt.h
+>
+
+7 
+VmMem‹y
+ 
+	tVmMem‹y
+;
+
+9 
+	sVmApi
+ {
+
+10 
+öt32_t
+ (*
+push_öãgî
+)(
+VmMem‹y
+ *
+	mmem‹y
+, i¡32_à
+	mvÆue
+);
+
+11 
+öt32_t
+ (*
+push_Êﬂt
+)(
+VmMem‹y
+ *
+	mmem‹y
+, 
+	mvÆue
+);
+
+12 
+öt32_t
+ (*
+push_ch¨a˘î
+)(
+VmMem‹y
+ *
+	mmem‹y
+, 
+uöt8_t
+ 
+	mvÆue
+);
+
+13 
+öt32_t
+ (*
+push_poöãr
+)(
+VmMem‹y
+ *
+	mmem‹y
+, 
+size_t
+ 
+	mvÆue
+);
+
+14 
+öt32_t
+ (*
+p›_öãgî
+)(
+VmMem‹y
+ *
+	mmem‹y
+, i¡32_à*
+	mout
+);
+
+15 
+öt32_t
+ (*
+p›_Êﬂt
+)(
+VmMem‹y
+ *
+	mmem‹y
+, *
+	mout
+);
+
+16 } 
+	tVmApi
+;
+
+18 
+	$öt32_t
+ (*
+	tVmN©iveFn
+)(
+	tVmMem‹y
+ *
+	tmem‹y
+, c⁄° 
+	tVmApi
+ *
+	t≠i
+);
+
+19 (*
+	tVmRegi°îCÆlback
+)(
+
+20 *
+	tªgi°ry
+,
+
+21 c⁄° *
+	t«me
+,
+
+22 
+	tVmN©iveFn
+ 
+	tfun˘i⁄
+
+
+25 
+öt32_t
+ 
+	`vm_ªgi°î_Æl
+(
+
+26 *
+ªgi°ry
+,
+
+27 
+VmRegi°îCÆlback
+ 
+ˇŒback
+,
+
+28 c⁄° 
+VmApi
+ *
+≠i
+
+
+	@vm_native_lib_test/src/lib.c
+
+1 
+	~"vm_«tive.h
+"
+
+3 
+öt32_t
+ 
+	$«tive_hñlo
+(
+VmMem‹y
+ *
+mem‹y
+, c⁄° 
+VmApi
+ *
+≠i
+) {
+
+4  
+≠i
+->
+	`push_öãgî
+(
+mem‹y
+, 42);
+
+5 
+	}
+}
+
+7 
+öt32_t
+ 
+	$«tive_doubÀ
+(
+VmMem‹y
+ *
+mem‹y
+, c⁄° 
+VmApi
+ *
+≠i
+) {
+
+8 
+öt32_t
+ 
+vÆue
+ = 0;
+
+9 
+öt32_t
+ 
+code
+ = 
+≠i
+->
+	`p›_öãgî
+(
+mem‹y
+, &
+vÆue
+);
+
+10 i‡(
+code
+ != 0) {
+
+11  
+code
+;
+
+13  
+≠i
+->
+	`push_öãgî
+(
+mem‹y
+, 
+vÆue
+ * 2);
+
+14 
+	}
+}
+
+16 
+öt32_t
+ 
+	$vm_ªgi°î_Æl
+(
+
+17 *
+ªgi°ry
+,
+
+18 
+VmRegi°îCÆlback
+ 
+ˇŒback
+,
+
+19 c⁄° 
+VmApi
+ *
+≠i
+
+
+21 ()
+≠i
+;
+
+22 
+	`ˇŒback
+(
+ªgi°ry
+, "«tive_hñlo", 
+«tive_hñlo
+);
+
+23 
+	`ˇŒback
+(
+ªgi°ry
+, "«tive_doubÀ", 
+«tive_doubÀ
+);
+
+25 
+	}
+}
+
+	@/usr/include/stdint.h
+
+22 #i‚de‡
+_STDINT_H
+
+
+23 
+	#_STDINT_H
+ 1
+
+	)
+
+25 
+	#__GLIBC_INTERNAL_STARTING_HEADER_IMPLEMENTATION
+
+
+	)
+
+26 
+	~<bôs/libc-hódî-°¨t.h
+>
+
+27 
+	~<bôs/ty≥s.h
+>
+
+28 
+	~<bôs/wch¨.h
+>
+
+29 
+	~<bôs/w‹dsize.h
+>
+
+31 #i‡
+__GLIBC_USE
+ (
+ISOC23
+)
+
+32 
+	#__STDC_VERSION_STDINT_H__
+ 202311L
+
+	)
+
+38 
+	~<bôs/°döt-öä.h
+>
+
+41 
+	~<bôs/°döt-uöä.h
+>
+
+45 
+	~<bôs/°döt-Àa°.h
+>
+
+51 sig√d 
+	töt_Á°8_t
+;
+
+52 #i‡
+__WORDSIZE
+ == 64
+
+53 
+	töt_Á°16_t
+;
+
+54 
+	töt_Á°32_t
+;
+
+55 
+	töt_Á°64_t
+;
+
+57 
+	töt_Á°16_t
+;
+
+58 
+	töt_Á°32_t
+;
+
+59 
+__exãnsi⁄__
+
+
+60 
+	töt_Á°64_t
+;
+
+64 
+	tuöt_Á°8_t
+;
+
+65 #i‡
+__WORDSIZE
+ == 64
+
+66 
+	tuöt_Á°16_t
+;
+
+67 
+	tuöt_Á°32_t
+;
+
+68 
+	tuöt_Á°64_t
+;
+
+70 
+	tuöt_Á°16_t
+;
+
+71 
+	tuöt_Á°32_t
+;
+
+72 
+__exãnsi⁄__
+
+
+73 
+	tuöt_Á°64_t
+;
+
+78 #i‡
+__WORDSIZE
+ == 64
+
+79 #i‚de‡
+__öçå_t_deföed
+
+
+80 
+	töçå_t
+;
+
+81 
+	#__öçå_t_deföed
+
+
+	)
+
+83 
+	tuöçå_t
+;
+
+85 #i‚de‡
+__öçå_t_deföed
+
+
+86 
+	töçå_t
+;
+
+87 
+	#__öçå_t_deföed
+
+
+	)
+
+89 
+	tuöçå_t
+;
+
+94 
+__ötmax_t
+ 
+	tötmax_t
+;
+
+95 
+__uötmax_t
+ 
+	tuötmax_t
+;
+
+98 #unde‡
+__INT64_C
+
+
+99 #unde‡
+__UINT64_C
+
+
+100 #i‡
+__WORDSIZE
+ == 64
+
+101 
+	#__INT64_C
+(
+c
+Ë¯## 
+L
+
+
+	)
+
+102 
+	#__UINT64_C
+(
+c
+Ë¯## 
+UL
+
+
+	)
+
+104 
+	#__INT64_C
+(
+c
+Ë¯## 
+LL
+
+
+	)
+
+105 
+	#__UINT64_C
+(
+c
+Ë¯## 
+ULL
+
+
+	)
+
+111 
+	#INT8_MIN
+ (-128)
+
+	)
+
+112 
+	#INT16_MIN
+ (-32767-1)
+
+	)
+
+113 
+	#INT32_MIN
+ (-2147483647-1)
+
+	)
+
+114 
+	#INT64_MIN
+ (-
+	`__INT64_C
+(9223372036854775807)-1)
+
+	)
+
+116 
+	#INT8_MAX
+ (127)
+
+	)
+
+117 
+	#INT16_MAX
+ (32767)
+
+	)
+
+118 
+	#INT32_MAX
+ (2147483647)
+
+	)
+
+119 
+	#INT64_MAX
+ (
+	`__INT64_C
+(9223372036854775807))
+
+	)
+
+122 
+	#UINT8_MAX
+ (255)
+
+	)
+
+123 
+	#UINT16_MAX
+ (65535)
+
+	)
+
+124 
+	#UINT32_MAX
+ (4294967295U)
+
+	)
+
+125 
+	#UINT64_MAX
+ (
+	`__UINT64_C
+(18446744073709551615))
+
+	)
+
+129 
+	#INT_LEAST8_MIN
+ (-128)
+
+	)
+
+130 
+	#INT_LEAST16_MIN
+ (-32767-1)
+
+	)
+
+131 
+	#INT_LEAST32_MIN
+ (-2147483647-1)
+
+	)
+
+132 
+	#INT_LEAST64_MIN
+ (-
+	`__INT64_C
+(9223372036854775807)-1)
+
+	)
+
+134 
+	#INT_LEAST8_MAX
+ (127)
+
+	)
+
+135 
+	#INT_LEAST16_MAX
+ (32767)
+
+	)
+
+136 
+	#INT_LEAST32_MAX
+ (2147483647)
+
+	)
+
+137 
+	#INT_LEAST64_MAX
+ (
+	`__INT64_C
+(9223372036854775807))
+
+	)
+
+140 
+	#UINT_LEAST8_MAX
+ (255)
+
+	)
+
+141 
+	#UINT_LEAST16_MAX
+ (65535)
+
+	)
+
+142 
+	#UINT_LEAST32_MAX
+ (4294967295U)
+
+	)
+
+143 
+	#UINT_LEAST64_MAX
+ (
+	`__UINT64_C
+(18446744073709551615))
+
+	)
+
+147 
+	#INT_FAST8_MIN
+ (-128)
+
+	)
+
+148 #i‡
+__WORDSIZE
+ == 64
+
+149 
+	#INT_FAST16_MIN
+ (-9223372036854775807L-1)
+
+	)
+
+150 
+	#INT_FAST32_MIN
+ (-9223372036854775807L-1)
+
+	)
+
+152 
+	#INT_FAST16_MIN
+ (-2147483647-1)
+
+	)
+
+153 
+	#INT_FAST32_MIN
+ (-2147483647-1)
+
+	)
+
+155 
+	#INT_FAST64_MIN
+ (-
+	`__INT64_C
+(9223372036854775807)-1)
+
+	)
+
+157 
+	#INT_FAST8_MAX
+ (127)
+
+	)
+
+158 #i‡
+__WORDSIZE
+ == 64
+
+159 
+	#INT_FAST16_MAX
+ (9223372036854775807L)
+
+	)
+
+160 
+	#INT_FAST32_MAX
+ (9223372036854775807L)
+
+	)
+
+162 
+	#INT_FAST16_MAX
+ (2147483647)
+
+	)
+
+163 
+	#INT_FAST32_MAX
+ (2147483647)
+
+	)
+
+165 
+	#INT_FAST64_MAX
+ (
+	`__INT64_C
+(9223372036854775807))
+
+	)
+
+168 
+	#UINT_FAST8_MAX
+ (255)
+
+	)
+
+169 #i‡
+__WORDSIZE
+ == 64
+
+170 
+	#UINT_FAST16_MAX
+ (18446744073709551615UL)
+
+	)
+
+171 
+	#UINT_FAST32_MAX
+ (18446744073709551615UL)
+
+	)
+
+173 
+	#UINT_FAST16_MAX
+ (4294967295U)
+
+	)
+
+174 
+	#UINT_FAST32_MAX
+ (4294967295U)
+
+	)
+
+176 
+	#UINT_FAST64_MAX
+ (
+	`__UINT64_C
+(18446744073709551615))
+
+	)
+
+180 #i‡
+__WORDSIZE
+ == 64
+
+181 
+	#INTPTR_MIN
+ (-9223372036854775807L-1)
+
+	)
+
+182 
+	#INTPTR_MAX
+ (9223372036854775807L)
+
+	)
+
+183 
+	#UINTPTR_MAX
+ (18446744073709551615UL)
+
+	)
+
+185 
+	#INTPTR_MIN
+ (-2147483647-1)
+
+	)
+
+186 
+	#INTPTR_MAX
+ (2147483647)
+
+	)
+
+187 
+	#UINTPTR_MAX
+ (4294967295U)
+
+	)
+
+192 
+	#INTMAX_MIN
+ (-
+	`__INT64_C
+(9223372036854775807)-1)
+
+	)
+
+194 
+	#INTMAX_MAX
+ (
+	`__INT64_C
+(9223372036854775807))
+
+	)
+
+197 
+	#UINTMAX_MAX
+ (
+	`__UINT64_C
+(18446744073709551615))
+
+	)
+
+203 #i‡
+__WORDSIZE
+ == 64
+
+204 
+	#PTRDIFF_MIN
+ (-9223372036854775807L-1)
+
+	)
+
+205 
+	#PTRDIFF_MAX
+ (9223372036854775807L)
+
+	)
+
+207 #i‡
+__WORDSIZE32_PTRDIFF_LONG
+
+
+208 
+	#PTRDIFF_MIN
+ (-2147483647L-1)
+
+	)
+
+209 
+	#PTRDIFF_MAX
+ (2147483647L)
+
+	)
+
+211 
+	#PTRDIFF_MIN
+ (-2147483647-1)
+
+	)
+
+212 
+	#PTRDIFF_MAX
+ (2147483647)
+
+	)
+
+217 
+	#SIG_ATOMIC_MIN
+ (-2147483647-1)
+
+	)
+
+218 
+	#SIG_ATOMIC_MAX
+ (2147483647)
+
+	)
+
+221 #i‡
+__WORDSIZE
+ == 64
+
+222 
+	#SIZE_MAX
+ (18446744073709551615UL)
+
+	)
+
+224 #i‡
+__WORDSIZE32_SIZE_ULONG
+
+
+225 
+	#SIZE_MAX
+ (4294967295UL)
+
+	)
+
+227 
+	#SIZE_MAX
+ (4294967295U)
+
+	)
+
+232 #i‚de‡
+WCHAR_MIN
+
+
+234 
+	#WCHAR_MIN
+ 
+__WCHAR_MIN
+
+
+	)
+
+235 
+	#WCHAR_MAX
+ 
+__WCHAR_MAX
+
+
+	)
+
+239 
+	#WINT_MIN
+ (0u)
+
+	)
+
+240 
+	#WINT_MAX
+ (4294967295u)
+
+	)
+
+243 
+	#INT8_C
+(
+c
+Ë
+	)
+c
+
+244 
+	#INT16_C
+(
+c
+Ë
+	)
+c
+
+245 
+	#INT32_C
+(
+c
+Ë
+	)
+c
+
+246 #i‡
+__WORDSIZE
+ == 64
+
+247 
+	#INT64_C
+(
+c
+Ë¯## 
+L
+
+
+	)
+
+249 
+	#INT64_C
+(
+c
+Ë¯## 
+LL
+
+
+	)
+
+253 
+	#UINT8_C
+(
+c
+Ë
+	)
+c
+
+254 
+	#UINT16_C
+(
+c
+Ë
+	)
+c
+
+255 
+	#UINT32_C
+(
+c
+Ë¯## 
+U
+
+
+	)
+
+256 #i‡
+__WORDSIZE
+ == 64
+
+257 
+	#UINT64_C
+(
+c
+Ë¯## 
+UL
+
+
+	)
+
+259 
+	#UINT64_C
+(
+c
+Ë¯## 
+ULL
+
+
+	)
+
+263 #i‡
+__WORDSIZE
+ == 64
+
+264 
+	#INTMAX_C
+(
+c
+Ë¯## 
+L
+
+
+	)
+
+265 
+	#UINTMAX_C
+(
+c
+Ë¯## 
+UL
+
+
+	)
+
+267 
+	#INTMAX_C
+(
+c
+Ë¯## 
+LL
+
+
+	)
+
+268 
+	#UINTMAX_C
+(
+c
+Ë¯## 
+ULL
+
+
+	)
+
+271 #i‡
+__GLIBC_USE
+ (
+IEC_60559_BFP_EXT_C23
+)
+
+273 
+	#INT8_WIDTH
+ 8
+
+	)
+
+274 
+	#UINT8_WIDTH
+ 8
+
+	)
+
+275 
+	#INT16_WIDTH
+ 16
+
+	)
+
+276 
+	#UINT16_WIDTH
+ 16
+
+	)
+
+277 
+	#INT32_WIDTH
+ 32
+
+	)
+
+278 
+	#UINT32_WIDTH
+ 32
+
+	)
+
+279 
+	#INT64_WIDTH
+ 64
+
+	)
+
+280 
+	#UINT64_WIDTH
+ 64
+
+	)
+
+282 
+	#INT_LEAST8_WIDTH
+ 8
+
+	)
+
+283 
+	#UINT_LEAST8_WIDTH
+ 8
+
+	)
+
+284 
+	#INT_LEAST16_WIDTH
+ 16
+
+	)
+
+285 
+	#UINT_LEAST16_WIDTH
+ 16
+
+	)
+
+286 
+	#INT_LEAST32_WIDTH
+ 32
+
+	)
+
+287 
+	#UINT_LEAST32_WIDTH
+ 32
+
+	)
+
+288 
+	#INT_LEAST64_WIDTH
+ 64
+
+	)
+
+289 
+	#UINT_LEAST64_WIDTH
+ 64
+
+	)
+
+291 
+	#INT_FAST8_WIDTH
+ 8
+
+	)
+
+292 
+	#UINT_FAST8_WIDTH
+ 8
+
+	)
+
+293 
+	#INT_FAST16_WIDTH
+ 
+__WORDSIZE
+
+
+	)
+
+294 
+	#UINT_FAST16_WIDTH
+ 
+__WORDSIZE
+
+
+	)
+
+295 
+	#INT_FAST32_WIDTH
+ 
+__WORDSIZE
+
+
+	)
+
+296 
+	#UINT_FAST32_WIDTH
+ 
+__WORDSIZE
+
+
+	)
+
+297 
+	#INT_FAST64_WIDTH
+ 64
+
+	)
+
+298 
+	#UINT_FAST64_WIDTH
+ 64
+
+	)
+
+300 
+	#INTPTR_WIDTH
+ 
+__WORDSIZE
+
+
+	)
+
+301 
+	#UINTPTR_WIDTH
+ 
+__WORDSIZE
+
+
+	)
+
+303 
+	#INTMAX_WIDTH
+ 64
+
+	)
+
+304 
+	#UINTMAX_WIDTH
+ 64
+
+	)
+
+306 
+	#PTRDIFF_WIDTH
+ 
+__WORDSIZE
+
+
+	)
+
+307 
+	#SIG_ATOMIC_WIDTH
+ 32
+
+	)
+
+308 
+	#SIZE_WIDTH
+ 
+__WORDSIZE
+
+
+	)
+
+309 
+	#WCHAR_WIDTH
+ 32
+
+	)
+
+310 
+	#WINT_WIDTH
+ 32
+
+	)
+
+	@
+1
+.
+1
+/usr/include
+5
+137
+vm_api/include/vm_native.h
+vm_api/src/main.cpp
+vm_native_lib_test/include/vm_native.h
+vm_native_lib_test/src/lib.c
+/usr/include/stdint.h

@@ -1,5 +1,5 @@
 call newstring
-call string/length
+call std/string/length
 call printnum
 push 10
 call printch

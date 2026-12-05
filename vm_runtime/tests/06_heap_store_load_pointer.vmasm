@@ -2,7 +2,7 @@ new string
 remove
 push cZ
 push p0
-call string/push
+call std/string/push
 push p0
 store 10
 load 10

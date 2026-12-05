@@ -1,8 +1,9 @@
-use vm_core::memory::Memory;
+use vm_core::{error::ResultIgnoringOk, memory::Memory};
 
 use crate::registry::{FunctionTable, register};
 
-fn none(__memory: &mut Memory) {
+fn none(__memory: &mut Memory) -> ResultIgnoringOk {
+    Ok(())
 }
 
 pub(crate) fn register_none(registry: &mut FunctionTable) {

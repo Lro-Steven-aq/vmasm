@@ -1,6 +1,6 @@
 // use std::{any::Any, fmt::Debug};
 
-use std::{fmt::Display, ops::{Add, Div, Mul, Sub}, str::FromStr};
+use std::{fmt::Display, ops::{Add, Div, Mul, Rem, Sub}, str::FromStr};
 
 use serde::{Deserialize, Serialize};
 
@@ -11,22 +11,56 @@ use crate::{error, memory::Memory, types::{Object, Printable}};
 
 // pub type Value = i32;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd, Serialize, Deserialize)]
 pub enum Value {
     Integer(i32),
+    Float(f64),
     Character(u8),
     Pointer(usize),
 }
 
 impl Value {
-    fn as_offset(&self) -> i32 {
+    fn as_offset(&self) -> i64 {
         match self {
-            Value::Character(ch) => *ch as i32,
-            Value::Integer(i) => *i,
-            Value::Pointer(ptr) => *ptr as i32,
+            Value::Character(ch) => *ch as i64,
+            Value::Integer(i) => *i as i64,
+            Value::Pointer(ptr) => *ptr as i64,
+            Value::Float(f) => *f as i64,
         }
     }
+
+    fn as_f64(&self) -> f64 {
+        match self {
+            Value::Character(ch) => *ch as f64,
+            Value::Integer(i) => *i as f64,
+            Value::Pointer(ptr) => *ptr as f64,
+            Value::Float(f) => *f,
+        }
+    }
+
+    fn is_float(&self) -> bool {
+        matches!(self, Self::Float(_))
+    }
+
+    pub fn is_zero(&self) -> bool {
+        match self {
+            Self::Character(ch) => *ch == 0,
+            Self::Integer(i) => *i == 0,
+            Self::Pointer(ptr) => *ptr == 0,
+            Self::Float(f) => *f == 0.0,
+        }
+    }
+
     fn offset(&self, offset: Value, __forward: bool) -> Value {
+        if self.is_float() || offset.is_float() {
+            let v = if __forward {
+                self.as_f64() + offset.as_f64()
+            } else {
+                self.as_f64() - offset.as_f64()
+            };
+            return Self::Float(v);
+        }
+
         let v = if __forward {
             self.as_offset() + offset.as_offset()
         } else {
@@ -34,8 +68,9 @@ impl Value {
         };
         match self {
             Self::Character(_) => Self::Character(v as u8),
-            Self::Integer(_) => Self::Integer(v),
+            Self::Integer(_) => Self::Integer(v as i32),
             Self::Pointer(_) => Self::Pointer(v as usize),
+            Self::Float(_) => Self::Float(v as f64),
         }
     }
     pub fn as_i32(&self) -> i32 {
@@ -76,12 +111,18 @@ impl Sub for Value {
 impl Mul for Value {
     type Output = Self;
     fn mul(self, rhs: Self) -> Self::Output {
-        if let Value::Pointer(_) = rhs {
+        if matches!(self, Value::Pointer(_)) || matches!(rhs, Value::Pointer(_)) {
             return Value::default();
         }
+
+        if self.is_float() || rhs.is_float() {
+            return Self::Float(self.as_f64() * rhs.as_f64());
+        }
+
         match self {
             Value::Character(_) => Value::Character((self.as_offset() * rhs.as_offset()) as u8),
-            Value::Integer(_) => Value::Integer(self.as_offset() * rhs.as_offset()),
+            Value::Integer(_) => Value::Integer((self.as_offset() * rhs.as_offset()) as i32),
+            Value::Float(f) => Value::Float(f * rhs.as_f64()),
             Value::Pointer(_) => Self::default()
         }
     }
@@ -90,19 +131,38 @@ impl Mul for Value {
 impl Div for Value {
     type Output = Self;
     fn div(self, rhs: Self) -> Self::Output {
-        if let Value::Pointer(_) = rhs {
+        if matches!(self, Value::Pointer(_)) || matches!(rhs, Value::Pointer(_)) || rhs.is_zero() {
             return Value::default();
         }
-        
-        if Value::Character(0) == rhs {
-            return Value::Character(u8::MAX);
-        } else if Value::Integer(0) == rhs {
-            return Value::Integer(i32::MAX);
+
+        if self.is_float() || rhs.is_float() {
+            return Self::Float(self.as_f64() / rhs.as_f64());
         }
 
         match self {
             Value::Character(_) => Value::Character((self.as_offset() / rhs.as_offset()) as u8),
-            Value::Integer(_) => Value::Integer(self.as_offset() / rhs.as_offset()),
+            Value::Integer(_) => Value::Integer((self.as_offset() / rhs.as_offset()) as i32),
+            Value::Float(f) => Value::Float(f / rhs.as_f64()),
+            Value::Pointer(_) => Self::default()
+        }
+    }
+}
+
+impl Rem for Value {
+    type Output = Self;
+    fn rem(self, rhs: Self) -> Self::Output {
+        if matches!(self, Value::Pointer(_)) || matches!(rhs, Value::Pointer(_)) || rhs.is_zero() {
+            return Value::default();
+        }
+
+        if self.is_float() || rhs.is_float() {
+            return Self::Float(self.as_f64() % rhs.as_f64());
+        }
+
+        match self {
+            Value::Character(_) => Value::Character((self.as_offset() % rhs.as_offset()) as u8),
+            Value::Integer(_) => Value::Integer((self.as_offset() % rhs.as_offset()) as i32),
+            Value::Float(f) => Value::Float(f % rhs.as_f64()),
             Value::Pointer(_) => Self::default()
         }
     }
@@ -153,6 +213,7 @@ impl Printable for Value {
         match self {
             Self::Character(ch) => print!("{}", (*ch) as char),
             Self::Integer(i) => print!("{}", *i),
+            Self::Float(f) => print!("{}", f),
             Self::Pointer(ptr) => match memory.heap.get(ptr).cloned() {
                 Some(HeapValue::StackValue(value)) => value.print(memory),
                 Some(HeapValue::Object(object)) => object.print(memory),

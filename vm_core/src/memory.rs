@@ -31,6 +31,10 @@ impl Memory {
         }
     }
 
+    pub fn pop(&mut self) -> Result<Value> {
+        self.__pop()
+    }
+
     pub fn add(&mut self) -> Result<()> {
         let x = self.__pop()?;
         let y = self.__pop()?;
@@ -55,7 +59,7 @@ impl Memory {
     pub fn divide(&mut self) -> Result<()> {
         let x = self.__pop()?;
         let y = self.__pop()?;
-        if y == Value::Integer(0) {
+        if y.is_zero() {
             return Err(VirtualMachineError::ZeroDivision);
         }
         self.stack.push(x / y);
@@ -158,6 +162,7 @@ impl Memory {
             Value::Integer(i) => i,
             Value::Character(ch) => ch as i32,
             Value::Pointer(ptr) => ptr as i32,
+            Value::Float(f) => f as i32,
         } as usize;
 
         self.heap.insert(index, value.into());

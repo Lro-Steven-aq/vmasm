@@ -2,16 +2,16 @@ new string
 copy
 push cA
 swap
-call string/push
+call std/string/push
 copy
 push cB
 swap
-call string/push
+call std/string/push
 copy
 push cC
 swap
-call string/push
-call string/length
+call std/string/push
+call std/string/length
 call printnum
 push 10
 call printch
