@@ -2,6 +2,8 @@
 """Run the stable VM .vmasm regression tests."""
 
 from pathlib import Path
+import os
+import shutil
 import subprocess
 import sys
 
@@ -10,6 +12,8 @@ WORKSPACE = ROOT.parent
 VM = WORKSPACE / "target" / "debug" / "vm_runtime"
 if sys.platform == "win32":
     VM = VM.with_suffix(".exe")
+
+NATIVE_TEST_DIR = WORKSPACE / "vm_native_lib_test"
 
 NORMAL_TESTS = [
     ("tests/01_new_string_length.vmasm", "0"),
@@ -21,6 +25,14 @@ NORMAL_TESTS = [
     ("tests/07_dynamic_newstring.vmasm", "0"),
 ]
 
+MATH_TESTS = [
+    ("tests/09_math_sqrt.vmasm", "3"),
+    ("tests/10_math_pow.vmasm", "1024"),
+    ("tests/11_math_gcd_lcm.vmasm", "6\n36"),
+    ("tests/12_math_asin.vmasm", "1.5707963267948966"),
+    ("tests/13_math_log_clamp.vmasm", "3\n3"),
+]
+
 ERROR_TESTS = [
     ("tests/errors/01_empty_stack.vmasm", "Error: EmptyStack"),
     ("tests/errors/02_zero_division.vmasm", "Error: ZeroDivision"),
@@ -30,6 +42,14 @@ ERROR_TESTS = [
 EXTERNAL_IR_TESTS = [
     ("tests/08_external_function_compiles_ir.vmasm", "A", "lib/test_ir_compile.ir"),
 ]
+
+NATIVE_TESTS = [
+    ("../vm_native_lib_test/tests/native_hello.vmasm", "42"),
+    ("../vm_native_lib_test/tests/native_double.vmasm", "42"),
+    ("../vm_native_lib_test/tests/native_both.vmasm", "42\n42"),
+]
+
+NATIVE_MISSING_TEST = "../vm_native_lib_test/tests/native_missing.vmasm"
 
 
 def build() -> bool:
@@ -47,17 +67,61 @@ def build() -> bool:
     return True
 
 
-def run_vm(relative_path: str) -> subprocess.CompletedProcess:
+def build_native_library() -> Path | None:
+    try:
+        result = subprocess.run(
+            ["xmake", "-y"],
+            cwd=NATIVE_TEST_DIR,
+            capture_output=True,
+            text=True,
+        )
+    except FileNotFoundError:
+        print("xmake not found; cannot build the native C test library")
+        return None
+
+    if result.returncode != 0:
+        print("native C test library build failed")
+        print(result.stdout, end="")
+        print(result.stderr, end="", file=sys.stderr)
+        return None
+
+    candidates = [
+        path
+        for path in (NATIVE_TEST_DIR / "build").rglob("*")
+        if path.is_file()
+        and path.suffix.lower() in {".so", ".dylib", ".dll"}
+        and "vm_native_lib_test" in path.name
+    ]
+    if not candidates:
+        print("native C test library was not found after build")
+        return None
+
+    return max(candidates, key=lambda path: path.stat().st_mtime)
+
+
+def run_vm(
+    relative_path: str,
+    extra_env: dict[str, str] | None = None,
+) -> subprocess.CompletedProcess:
+    env = os.environ.copy()
+    if extra_env is not None:
+        env.update(extra_env)
+
     return subprocess.run(
         [str(VM), "run", str(ROOT / relative_path)],
         cwd=ROOT,
         capture_output=True,
         text=True,
+        env=env,
     )
 
 
-def check_output(relative_path: str, expected: str) -> bool:
-    result = run_vm(relative_path)
+def check_output(
+    relative_path: str,
+    expected: str,
+    extra_env: dict[str, str] | None = None,
+) -> bool:
+    result = run_vm(relative_path, extra_env)
     actual = result.stdout.rstrip("\n")
     if result.returncode == 0 and actual == expected:
         print(f"PASS  {relative_path} -> {actual}")
@@ -71,8 +135,12 @@ def check_output(relative_path: str, expected: str) -> bool:
     return False
 
 
-def check_error(relative_path: str, expected: str) -> bool:
-    result = run_vm(relative_path)
+def check_error(
+    relative_path: str,
+    expected: str,
+    extra_env: dict[str, str] | None = None,
+) -> bool:
+    result = run_vm(relative_path, extra_env)
     output = result.stdout + result.stderr
     if result.returncode != 0 and expected in output:
         print(f"PASS  {relative_path} -> exit {result.returncode}, contains {expected!r}")
@@ -104,6 +172,58 @@ def check_external_ir(relative_path: str, expected: str, ir_relative: str) -> bo
     return False
 
 
+def run_native_tests() -> tuple[int, int]:
+    print("\n== native C loader ==")
+
+    library = build_native_library()
+    if library is None:
+        print("FAIL  native C test library")
+        return 0, len(NATIVE_TESTS) + 2
+
+    print(f"  library: {library.relative_to(WORKSPACE)}")
+
+    passed = 0
+    failed = 0
+    env = {"VM_LIBRARIES": str(library)}
+
+    for path, expected in NATIVE_TESTS:
+        if check_output(path, expected, env):
+            passed += 1
+        else:
+            failed += 1
+
+    native_dir = ROOT / "lib" / "native"
+    native_dir.mkdir(parents=True, exist_ok=True)
+    installed = native_dir / library.name
+    try:
+        shutil.copy2(library, installed)
+        if check_output(
+            "../vm_native_lib_test/tests/native_hello.vmasm",
+            "42",
+            {"VM_LIBRARIES": ""},
+        ):
+            passed += 1
+        else:
+            failed += 1
+    finally:
+        installed.unlink(missing_ok=True)
+        try:
+            native_dir.rmdir()
+        except OSError:
+            pass
+
+    if check_error(
+        NATIVE_MISSING_TEST,
+        'UnknownFunctionCalling("native_hello")',
+        {"VM_LIBRARIES": str(WORKSPACE / "does-not-exist")},
+    ):
+        passed += 1
+    else:
+        failed += 1
+
+    return passed, failed
+
+
 def cleanup_function_ir() -> None:
     """Remove cached IR for functions provided by this test suite."""
     for name in ("lib/newstring.ir", "lib/test_ir_compile.ir"):
@@ -133,6 +253,13 @@ def main() -> int:
         else:
             failed += 1
 
+    print("\n== math ==")
+    for path, expected in MATH_TESTS:
+        if check_output(path, expected):
+            passed += 1
+        else:
+            failed += 1
+
     print("\n== errors ==")
     for path, expected in ERROR_TESTS:
         if check_error(path, expected):
@@ -146,6 +273,10 @@ def main() -> int:
             passed += 1
         else:
             failed += 1
+
+    native_passed, native_failed = run_native_tests()
+    passed += native_passed
+    failed += native_failed
 
     cleanup_ir()
     print(f"\npassed: {passed}, failed: {failed}")

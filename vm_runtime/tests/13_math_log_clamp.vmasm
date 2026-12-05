@@ -1,0 +1,14 @@
+push 8
+push 2
+call log
+call print
+push 10
+call printch
+
+push 5
+push 1
+push 3
+call clamp
+call print
+push 10
+call printch

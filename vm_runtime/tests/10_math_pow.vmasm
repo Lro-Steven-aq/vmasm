@@ -1,0 +1,6 @@
+push 2
+push 10
+call pow
+call print
+push 10
+call printch

@@ -1,0 +1,4 @@
+call native_hello
+call print
+push 10
+call printch
