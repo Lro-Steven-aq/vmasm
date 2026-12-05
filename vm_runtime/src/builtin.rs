@@ -36,14 +36,12 @@ pub fn from_string_to_function(value: &str) -> Function {
         match entry {
             vm_stdlib::BuiltinEntry::Rust(func) => {
                 Function::new(move |memory| func(memory), canonical)
-            },
+            }
             vm_stdlib::BuiltinEntry::C(func) => {
                 let function_name = canonical.clone();
                 Function::new(
                     move |memory| {
-                        let code = unsafe {
-                            func(memory as *mut Memory, vm_stdlib::native_api())
-                        };
+                        let code = unsafe { func(memory as *mut Memory, vm_stdlib::native_api()) };
                         if code == 0 {
                             Ok(())
                         } else {
@@ -54,7 +52,7 @@ pub fn from_string_to_function(value: &str) -> Function {
                     },
                     canonical,
                 )
-            },
+            }
         }
     } else {
         extended_function(value)
@@ -90,8 +88,10 @@ impl Function {
             Some(f) => {
                 f(memory)?;
                 Ok(())
-            },
-            None => Err(VirtualMachineError::UnknownFunctionCalling(self.name.clone())),
+            }
+            None => Err(VirtualMachineError::UnknownFunctionCalling(
+                self.name.clone(),
+            )),
         }
     }
 
@@ -127,7 +127,9 @@ impl Function {
                             "Unable to load function `{}` from `{ir_path}` or `{source_path}`: {e}",
                             self.name
                         );
-                        return Err(VirtualMachineError::UnknownFunctionCalling(self.name.clone()));
+                        return Err(VirtualMachineError::UnknownFunctionCalling(
+                            self.name.clone(),
+                        ));
                     }
                 };
                 let instructions = parse(&content)?;

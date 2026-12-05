@@ -7,12 +7,7 @@ fn none(__memory: &mut Memory) -> ResultIgnoringOk {
 }
 
 pub(crate) fn register_none(registry: &mut FunctionTable) {
-    for alias in [
-        "none",
-        "null",
-        "nop",
-        "nope"
-    ] {
+    for alias in ["none", "null", "nop", "nope"] {
         register(registry, alias, none);
     }
 }

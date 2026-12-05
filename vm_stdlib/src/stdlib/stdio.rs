@@ -1,6 +1,11 @@
 use std::io::{self, Write, stdin, stdout};
 
-use vm_core::{error::{ResultIgnoringOk, VirtualMachineError}, memory::Memory, types::Printable, value::Value};
+use vm_core::{
+    error::{ResultIgnoringOk, VirtualMachineError},
+    memory::Memory,
+    types::Printable,
+    value::Value,
+};
 
 use crate::registry::{FunctionTable, register};
 
@@ -25,14 +30,16 @@ fn read_char(memory: &mut Memory) -> ResultIgnoringOk {
     let stdin = stdin();
     let mut buffer = String::new();
     match stdin.read_line(&mut buffer) {
-        Ok(_) => {},
+        Ok(_) => {}
         Err(e) => {
-            return Err(VirtualMachineError::Io(
-                io::Error::other(format!("Error to read chars: {e}"))
-            ));
-        },
+            return Err(VirtualMachineError::Io(io::Error::other(format!(
+                "Error to read chars: {e}"
+            ))));
+        }
     };
-    memory.stack.push(Value::Character(buffer.chars().next().unwrap() as u8));
+    memory
+        .stack
+        .push(Value::Character(buffer.chars().next().unwrap() as u8));
     flush_stdio()?;
     Ok(())
 }
@@ -54,10 +61,10 @@ fn read_number(memory: &mut Memory) -> ResultIgnoringOk {
     let number = match buffer.trim().parse::<i32>() {
         Ok(n) => n,
         Err(e) => {
-            return Err(VirtualMachineError::Io(
-                io::Error::other(format!("Error to read numbers: {e}"))
-            ));
-        },
+            return Err(VirtualMachineError::Io(io::Error::other(format!(
+                "Error to read numbers: {e}"
+            ))));
+        }
     };
     memory.stack.push(Value::Integer(number));
     flush_stdio()?;
@@ -66,62 +73,56 @@ fn read_number(memory: &mut Memory) -> ResultIgnoringOk {
 
 fn flush_stdio() -> ResultIgnoringOk {
     match stdout().flush() {
-        Ok(_) => {},
+        Ok(_) => {}
         Err(e) => {
-            return Err(VirtualMachineError::Io(
-                io::Error::other(format!("error to flush the stdio: {e}"))
-            ));
-        },
+            return Err(VirtualMachineError::Io(io::Error::other(format!(
+                "error to flush the stdio: {e}"
+            ))));
+        }
     };
     Ok(())
 }
 
-
-
 pub(crate) fn register_stdio(registry: &mut FunctionTable) {
     register(registry, "print", print);
-    
-    for alias in [
-        "print_char", 
-        "printchar", 
-        "printch"
-        ] {
+
+    for alias in ["print_char", "printchar", "printch"] {
         register(registry, alias, print_char);
     }
 
     for alias in [
-        "print_num", 
-        "printnum", 
-        "print_number", 
-        "printnumber", 
+        "print_num",
+        "printnum",
+        "print_number",
+        "printnumber",
         "printint",
         "print_int",
         "print_interger",
-        "printinteger"
-        ] {
+        "printinteger",
+    ] {
         register(registry, alias, print_number);
     }
- 
+
     for alias in [
-        "get_char", 
-        "getchar", 
-        "getch", 
-        "read_char", 
-        "readchar", 
-        "readch"
+        "get_char",
+        "getchar",
+        "getch",
+        "read_char",
+        "readchar",
+        "readch",
     ] {
         register(registry, alias, read_char);
     }
-    
+
     for alias in [
-        "get_num", 
-        "getnum", 
-        "get_number", 
-        "getnumber", 
-        "read_num", 
-        "read_number", 
-        "readnum", 
-        "readnumber"
+        "get_num",
+        "getnum",
+        "get_number",
+        "getnumber",
+        "read_num",
+        "read_number",
+        "readnum",
+        "readnumber",
     ] {
         register(registry, alias, read_number);
     }

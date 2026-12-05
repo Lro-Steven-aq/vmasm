@@ -1,11 +1,16 @@
-
 use log::warn;
 
 use vm_core::{
-    error::{ResultIgnoringOk, VirtualMachineError}, memory::Memory, types::string, value::{HeapValue, Value},
+    error::{ResultIgnoringOk, VirtualMachineError},
+    memory::Memory,
+    types::string,
+    value::{HeapValue, Value},
 };
 
-use crate::{registry::{FunctionTable, register}, utils::{get_value_as, get_value_as_mut}};
+use crate::{
+    registry::{FunctionTable, register},
+    utils::{get_value_as, get_value_as_mut},
+};
 
 /// Note: It would not write back.
 fn get_string(memory: &mut Memory) -> Option<(string::String, usize)> {
@@ -36,7 +41,9 @@ fn string_concat(memory: &mut Memory) -> ResultIgnoringOk {
     match string {
         Some((mut string, __index)) => {
             string.concat(other.0);
-            memory.heap.insert(__index, HeapValue::Object(Box::new(string)));
+            memory
+                .heap
+                .insert(__index, HeapValue::Object(Box::new(string)));
         }
         None => {
             return not_found();
@@ -48,22 +55,23 @@ fn string_concat(memory: &mut Memory) -> ResultIgnoringOk {
 fn string_push_char(memory: &mut Memory) -> ResultIgnoringOk {
     let string = get_string(memory);
     let ch = match memory.pop_or_default() {
-        Value::Character(ch) => {ch as char},
+        Value::Character(ch) => ch as char,
         _ => '\0',
     };
 
     match string {
         Some((mut string, index)) => {
             string.push_char(ch);
-            memory.heap.insert(index, HeapValue::Object(Box::new(string)));
-        },
+            memory
+                .heap
+                .insert(index, HeapValue::Object(Box::new(string)));
+        }
         None => {
             return not_found();
         }
     }
     Ok(())
 }
-
 
 /// # Panic Always!
 fn not_found() -> ResultIgnoringOk {
@@ -72,10 +80,7 @@ fn not_found() -> ResultIgnoringOk {
 }
 
 pub(crate) fn register_string(registry: &mut FunctionTable) {
-    for alias in [
-        "std/string/length",
-        "std/string/len"
-    ] {
+    for alias in ["std/string/length", "std/string/len"] {
         register(registry, alias, string_length);
     }
 
@@ -84,7 +89,7 @@ pub(crate) fn register_string(registry: &mut FunctionTable) {
         "std/string/add",
         "std/string/push_str",
         "std/string/push_string",
-        "std/string/pushstring"
+        "std/string/pushstring",
     ] {
         register(registry, alias, string_concat);
     }
@@ -93,9 +98,8 @@ pub(crate) fn register_string(registry: &mut FunctionTable) {
         "std/string/pushchar",
         "std/string/push_char",
         "std/string/pushch",
-        "std/string/push"
+        "std/string/push",
     ] {
         register(registry, alias, string_push_char);
     }
 }
-

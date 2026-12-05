@@ -1,13 +1,13 @@
 use std::f64;
 
 use vm_core::{
+    FALSE, TRUE,
     error::{ResultIgnoringOk, VirtualMachineError},
     memory::Memory,
     value::Value,
-    FALSE, TRUE,
 };
 
-use crate::registry::{register, BuiltinFunction, FunctionTable};
+use crate::registry::{BuiltinFunction, FunctionTable, register};
 
 fn to_f64(value: Value) -> f64 {
     match value {

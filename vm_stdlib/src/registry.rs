@@ -1,26 +1,25 @@
-
 mod capi;
 
 use std::{
     collections::HashMap,
-    ffi::{c_char, c_void, CStr},
+    ffi::{CStr, c_char, c_void},
     fs,
     path::{Path, PathBuf},
 };
 
 use lazy_static::lazy_static;
-use libloading::{library_filename, Library};
+use libloading::{Library, library_filename};
 
 use log::{error, warn};
 use vm_core::{error::ResultIgnoringOk, memory::Memory};
 
-use crate::{registry::capi::VM_API, stdlib::{
-    math::register_math,
-    none::register_none,
-    stdio::register_stdio,
-    string::register_string,
-    types::register_type,
-}};
+use crate::{
+    registry::capi::VM_API,
+    stdlib::{
+        math::register_math, none::register_none, stdio::register_stdio, string::register_string,
+        types::register_type,
+    },
+};
 
 pub use capi::VmApi;
 
@@ -38,11 +37,8 @@ pub(crate) type FunctionTable = HashMap<String, (BuiltinEntry, String)>;
 const NATIVE_REGISTER_FUNCTION_NAME: &[u8] = b"vm_register_all\0";
 
 #[allow(improper_ctypes_definitions)]
-type NativeRegisterCallback = unsafe extern "C" fn(
-    registry: *mut c_void,
-    name: *const c_char,
-    func: CNativeFunction,
-);
+type NativeRegisterCallback =
+    unsafe extern "C" fn(registry: *mut c_void, name: *const c_char, func: CNativeFunction);
 
 #[allow(improper_ctypes_definitions)]
 type NativeRegisterFunction =
@@ -61,11 +57,7 @@ pub fn lookup(value: &str) -> Option<(BuiltinEntry, String)> {
     FUNCTION_REGISTRY.get(value).cloned()
 }
 
-fn register_entry(
-    registry: &mut FunctionTable,
-    name: impl AsRef<str>,
-    entry: BuiltinEntry,
-) {
+fn register_entry(registry: &mut FunctionTable, name: impl AsRef<str>, entry: BuiltinEntry) {
     let name = name.as_ref().to_string();
     if !registry.contains_key(&name) {
         registry.insert(name.clone(), (entry, name));
@@ -119,9 +111,12 @@ fn __register_native_from_path(registry: &mut FunctionTable, path: &Path) {
         let entries = match fs::read_dir(path) {
             Ok(entries) => entries,
             Err(e) => {
-                error!("Unable to read native library directory `{}`: {e}", path.display());
+                error!(
+                    "Unable to read native library directory `{}`: {e}",
+                    path.display()
+                );
                 return;
-            },
+            }
         };
 
         for entry in entries.flatten() {
@@ -155,14 +150,15 @@ fn __load_a_library(registry: &mut FunctionTable, path: &Path) -> Result<(), Str
         )
     })?;
 
-    let register_all = unsafe {
-        library.get::<NativeRegisterFunction>(NATIVE_REGISTER_FUNCTION_NAME)
-    }.map_err(|e| {
-        format!(
-            "Native library `{}` is missing `vm_register_all`: {e}",
-            library_path.display()
-        )
-    })?;
+    let register_all =
+        unsafe { library.get::<NativeRegisterFunction>(NATIVE_REGISTER_FUNCTION_NAME) }.map_err(
+            |e| {
+                format!(
+                    "Native library `{}` is missing `vm_register_all`: {e}",
+                    library_path.display()
+                )
+            },
+        )?;
 
     let error_code = unsafe {
         (*register_all)(
@@ -199,7 +195,7 @@ unsafe extern "C" fn __native_register_callback(
         Err(e) => {
             error!("Invalid native function name: {e}");
             return;
-        },
+        }
     };
     let registry = unsafe { &mut *(registry as *mut FunctionTable) };
     register_c(registry, name, func);

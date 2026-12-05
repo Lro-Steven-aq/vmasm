@@ -1,4 +1,8 @@
-use vm_core::{error::{ResultIgnoringOk, VirtualMachineError}, memory::Memory, value::Value};
+use vm_core::{
+    error::{ResultIgnoringOk, VirtualMachineError},
+    memory::Memory,
+    value::Value,
+};
 
 use crate::registry::{FunctionTable, register};
 
@@ -59,40 +63,35 @@ fn as_float(memory: &mut Memory) -> ResultIgnoringOk {
     Ok(())
 }
 
-
-
 pub(crate) fn register_type(registry: &mut FunctionTable) {
     for alias in [
-        "std/type/as_int", 
-        "std/type/as_integer", 
-        "std/type/asint", 
-        "std/type/asinteger"
+        "std/type/as_int",
+        "std/type/as_integer",
+        "std/type/asint",
+        "std/type/asinteger",
     ] {
         register(registry, alias, as_integer);
     }
 
     for alias in [
-        "std/type/as_char", 
-        "std/type/as_character", 
-        "std/type/aschar", 
-        "std/type/ascharacter"
+        "std/type/as_char",
+        "std/type/as_character",
+        "std/type/aschar",
+        "std/type/ascharacter",
     ] {
         register(registry, alias, as_character);
     }
 
     for alias in [
-        "std/type/as_ptr", 
-        "std/type/as_pointer", 
-        "std/type/asptr", 
-        "std/type/aspointer"
+        "std/type/as_ptr",
+        "std/type/as_pointer",
+        "std/type/asptr",
+        "std/type/aspointer",
     ] {
         register(registry, alias, as_pointer);
     }
 
-    for alias in [
-        "std/type/as_float",
-        "std/type/asfloat"
-    ] {
+    for alias in ["std/type/as_float", "std/type/asfloat"] {
         register(registry, alias, as_float);
     }
 }

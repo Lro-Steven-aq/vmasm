@@ -1,16 +1,26 @@
 #![allow(unreachable_code)]
-use std::{fs, io::{self, stdin}};
+use std::{
+    fs,
+    io::{self, stdin},
+};
 
 use log::error;
 
-use crate::{error::{ResultIgnoringOk, VirtualMachineError}, memory::Memory, parser::parse, program::Program};
+use crate::{
+    error::{ResultIgnoringOk, VirtualMachineError},
+    memory::Memory,
+    parser::parse,
+    program::Program,
+};
 
 pub fn parse_command_line(mut command_line: Vec<String>) -> ResultIgnoringOk {
     command_line.remove(0);
     if command_line.is_empty() {
-        println!(r#"
+        println!(
+            r#"
             Empty: No Arguments.
-        "#)
+        "#
+        )
     }
 
     let action = match command_line.first() {
@@ -18,15 +28,13 @@ pub fn parse_command_line(mut command_line: Vec<String>) -> ResultIgnoringOk {
         None => {
             error!("Missing Action Command!");
             panic!();
-        },
+        }
     };
-
 
     let file_path = match command_line.get(1) {
         Some(v) => v,
         None => &String::new(),
     };
-
 
     match action.to_lowercase().as_str() {
         "compile" | "build" => compile(file_path)?,
@@ -36,11 +44,7 @@ pub fn parse_command_line(mut command_line: Vec<String>) -> ResultIgnoringOk {
         _ => error!("Unknown Action."),
     }
     Ok(())
-    
-
 }
-
-
 
 fn compile(file_path: &str) -> ResultIgnoringOk {
     if file_path.is_empty() {
@@ -51,11 +55,11 @@ fn compile(file_path: &str) -> ResultIgnoringOk {
     let program = Program::new(instructions);
     let ir_path = format!("{file_path}.ir");
     match program.save_ir_to_disk(&ir_path) {
-        Ok(_) => {},
+        Ok(_) => {}
         Err(e) => {
             error!("Unable to Save.");
             panic!("{e}");
-        },
+        }
     };
     Ok(())
 }
@@ -83,7 +87,10 @@ fn run_source(file_path: &str, debug: bool) -> ResultIgnoringOk {
         Ok(v) => v,
         Err(e) => {
             error!("`{file_path}` is neither a valid IR nor a UTF-8 source file: {e}");
-            return Err(VirtualMachineError::Io(io::Error::new(io::ErrorKind::NotFound, "Your path is not found.")));
+            return Err(VirtualMachineError::Io(io::Error::new(
+                io::ErrorKind::NotFound,
+                "Your path is not found.",
+            )));
         }
     };
     let instructions = parse(&content);
@@ -93,13 +100,13 @@ fn run_source(file_path: &str, debug: bool) -> ResultIgnoringOk {
 
     let ir_path = format!("{file_path}.ir");
     match program.save_ir_to_disk(&ir_path) {
-        Ok(_) => {},
+        Ok(_) => {}
         Err(__e) => {
             error!("Unable to Save.");
-            return Err(
-                VirtualMachineError::Io(io::Error::other(
-                    "Can't save the IR as byte stream of instructions")));
-        },
+            return Err(VirtualMachineError::Io(io::Error::other(
+                "Can't save the IR as byte stream of instructions",
+            )));
+        }
     };
     program.execute()?;
     Ok(())
@@ -118,7 +125,6 @@ fn interact(__file_path: &str) -> ResultIgnoringOk {
 }
 
 fn __interact() -> ResultIgnoringOk {
-    
     let mut memory = Memory::new();
     let mut program = Program::new(Vec::new());
     loop {
@@ -128,7 +134,7 @@ fn __interact() -> ResultIgnoringOk {
             Err(_) => {
                 error!("Error to read from console.");
                 panic!();
-            },
+            }
         };
         let instructions = parse(&buffer)?;
         program.set_instructions(instructions);
@@ -143,7 +149,7 @@ fn __interact() -> ResultIgnoringOk {
 
 fn missing_file_path() -> ResultIgnoringOk {
     error!("Missing File Path!");
-    Err(VirtualMachineError::Io(
-        io::Error::other("You may miss the argument: `file_path`")
-    ))
+    Err(VirtualMachineError::Io(io::Error::other(
+        "You may miss the argument: `file_path`",
+    )))
 }

@@ -7,12 +7,12 @@ use vm_core::{
     memory::Memory,
 };
 
-use crate::builtin::{from_string_to_function, Function};
+use crate::builtin::{Function, from_string_to_function};
 
 pub struct Program {
     pc: usize,
     source: Vec<Instruction>,
-    pub memory: Memory,
+    memory: Memory,
     functions: HashMap<String, Function>,
 
     debug: bool,
@@ -65,7 +65,9 @@ impl Program {
                 self.memory.jump(block.clone(), &mut self.pc)?;
                 jumped = true;
             }
-            Instruction::JUMPIFTRUE(block) => jumped = self.memory.jumpiftrue(block.clone(), &mut self.pc)?,
+            Instruction::JUMPIFTRUE(block) => {
+                jumped = self.memory.jumpiftrue(block.clone(), &mut self.pc)?
+            }
             Instruction::MINUS() => self.memory.minus()?,
             Instruction::MULTIPLE() => self.memory.multiply()?,
             Instruction::NONE => self.memory.none(),
@@ -80,7 +82,7 @@ impl Program {
             Instruction::STOREI() => self.memory.storei()?,
             Instruction::LOADI() => self.memory.loadi()?,
             Instruction::NEW(type_name, args) => self.memory.new_object(type_name, args)?,
-            Instruction::COMMENT() => {/*ignored */}
+            Instruction::COMMENT() => { /*ignored */ }
         }
         self.debug(&instruction);
 
@@ -113,7 +115,10 @@ impl Program {
         Ok(())
     }
 
-    pub fn save_ir_to_disk(&self, file_name: &str) -> std::result::Result<(), BinaryProgramLoadError> {
+    pub fn save_ir_to_disk(
+        &self,
+        file_name: &str,
+    ) -> std::result::Result<(), BinaryProgramLoadError> {
         let bytes = postcard::to_stdvec(&self.source)?;
         fs::write(file_name, bytes)?;
         Ok(())
@@ -145,11 +150,9 @@ impl Program {
 
     fn call_function(&mut self, name: &str) -> ResultIgnoringOk {
         self.resolve_function(name)?;
-        let function = self
-            .functions
-            .get(name)
-            .cloned()
-            .ok_or_else(|| vm_core::error::VirtualMachineError::UnknownFunctionCalling(name.to_string()))?;
+        let function = self.functions.get(name).cloned().ok_or_else(|| {
+            vm_core::error::VirtualMachineError::UnknownFunctionCalling(name.to_string())
+        })?;
         function.call(&mut self.memory)
     }
 
@@ -193,4 +196,18 @@ impl Program {
         self.functions.clear();
     }
 
+    pub fn filter_none(&mut self) {
+        let mut instructions = Vec::new();
+        for instruction in &self.source {
+            if !matches!(instruction, &Instruction::NONE) {
+                instructions.push(instruction.clone());
+            }
+        }
+        self.source = instructions;
+    }
+
+    pub fn is_empty(&mut self) -> bool {
+        self.filter_none();
+        self.source.is_empty()
+    }
 }

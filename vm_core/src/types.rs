@@ -4,8 +4,6 @@ use dyn_clone::{DynClone, clone_trait_object};
 
 use crate::{error::VirtualMachineError, memory::Memory};
 
-
-
 pub mod string;
 
 #[typetag::serde(tag = "type")]
@@ -22,14 +20,16 @@ type DeserializeFn = fn(Vec<String>) -> Result<Box<dyn Object>, VirtualMachineEr
 
 /// 按类型名动态创建堆对象。新类型在这里注册。
 pub fn deserialize(
-    type_name: &str, 
+    type_name: &str,
     args: Vec<String>,
 ) -> Result<Box<dyn Object>, VirtualMachineError> {
     let deserializer: DeserializeFn = match type_name {
         "string" | "String" => string::String::deserialize,
-        _ => return Err(
-            VirtualMachineError::DeserializePanic(format!("Unknown heap type: {type_name}"))
-        ),
+        _ => {
+            return Err(VirtualMachineError::DeserializePanic(format!(
+                "Unknown heap type: {type_name}"
+            )));
+        }
     };
     deserializer(args)
 }

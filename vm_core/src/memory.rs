@@ -1,10 +1,12 @@
-
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{control::Block, error::{Result, ResultIgnoringOk, VirtualMachineError}, value::{HeapValue, Value}};
-
+use crate::{
+    control::Block,
+    error::{Result, ResultIgnoringOk, VirtualMachineError},
+    value::{HeapValue, Value},
+};
 
 ///
 /// Memory.0: 栈内存。
@@ -14,7 +16,6 @@ pub struct Memory {
     pub stack: Vec<Value>,
     pub heap: BTreeMap<usize, HeapValue>,
 }
-
 
 impl Memory {
     pub fn new() -> Self {
@@ -90,6 +91,7 @@ impl Memory {
 
     pub fn clear(&mut self) -> ResultIgnoringOk {
         self.stack.clear();
+        self.heap.clear();
         Ok(())
     }
 
@@ -127,11 +129,9 @@ impl Memory {
         Ok(())
     }
 
-    pub fn exit(&mut self) {   
-    }
+    pub fn exit(&mut self) {}
 
-    pub fn none(&self) {
-    }
+    pub fn none(&self) {}
 
     pub fn store(&mut self, index: usize) -> ResultIgnoringOk {
         let v = self.__pop()?;
@@ -146,7 +146,7 @@ impl Memory {
             Some(HeapValue::Object(_)) => Value::Pointer(index),
             None => {
                 return Err(VirtualMachineError::HeapOutOfIndex(index));
-            },
+            }
         };
         self.stack.push(v);
         Ok(())
@@ -156,7 +156,10 @@ impl Memory {
         let value = self.__pop()?;
         let index = self.__pop()?;
         if index < Value::Integer(0) {
-            return Err(VirtualMachineError::RuntimeError(format!("Negative index: {}", index.as_i32())));
+            return Err(VirtualMachineError::RuntimeError(format!(
+                "Negative index: {}",
+                index.as_i32()
+            )));
         }
         let index = match index {
             Value::Integer(i) => i,
@@ -172,13 +175,12 @@ impl Memory {
     pub fn loadi(&mut self) -> ResultIgnoringOk {
         let index = self.__pop()?;
         if index < Value::Integer(0) {
-            return Err(VirtualMachineError::RuntimeError(format!("Negative index: {}", index.as_i32())));
+            return Err(VirtualMachineError::RuntimeError(format!(
+                "Negative index: {}",
+                index.as_i32()
+            )));
         }
-        let index = if let Value::Integer(i) = index {
-            i
-        } else {
-            0 
-        } as usize;
+        let index = if let Value::Integer(i) = index { i } else { 0 } as usize;
         let value = match self.heap.get(&index) {
             Some(va) => va.as_value(index),
             None => return Err(VirtualMachineError::EmptyStack),
@@ -196,9 +198,11 @@ impl Memory {
                 self.heap.insert(index, HeapValue::Object(object));
                 self.stack.push(Value::Pointer(index));
             }
-            Err(e) => return Err(
-                VirtualMachineError::RuntimeError(format!("Type missing, maybe it hasn't been registered: {e}"))
-            )
+            Err(e) => {
+                return Err(VirtualMachineError::RuntimeError(format!(
+                    "Type missing, maybe it hasn't been registered: {e}"
+                )));
+            }
         }
         Ok(())
     }
@@ -211,12 +215,10 @@ impl Memory {
         index
     }
 
-
-    /// additional functions for registry: 
+    /// additional functions for registry:
     pub fn pop_or_default(&mut self) -> Value {
         self.stack.pop().unwrap_or_default()
     }
-
 }
 
 #[cfg(test)]

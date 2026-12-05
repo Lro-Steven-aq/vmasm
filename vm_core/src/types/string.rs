@@ -4,7 +4,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::{error::VirtualMachineError, memory::Memory};
 
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct String {
     content: std::string::String,
@@ -12,7 +11,9 @@ pub struct String {
 
 impl String {
     pub fn new(content: impl Into<std::string::String>) -> Self {
-        Self { content: content.into() }
+        Self {
+            content: content.into(),
+        }
     }
 
     pub fn as_str(&self) -> &str {
@@ -37,7 +38,6 @@ impl String {
     pub fn push_char(&mut self, ch: char) {
         self.content.push(ch);
     }
-
 }
 
 impl Default for String {

@@ -25,19 +25,21 @@ pub fn get_value_as<T: Object + Clone + Default>(memory: &mut Memory) -> Option<
                 None => T::default(),
             };
             Some((val, index))
-        },
+        }
         Some(HeapValue::StackValue(_)) => {
             warn!("Expected String, Found Basic Stack Value Types");
             None
-        },
+        }
         None => {
             warn!("Nothing was Found in Heap");
             None
-        },
+        }
     }
 }
 
-pub fn get_value_as_mut<T: Object + Clone + Default>(memory: &mut Memory) -> Option<(&mut T, usize)> {
+pub fn get_value_as_mut<T: Object + Clone + Default>(
+    memory: &mut Memory,
+) -> Option<(&mut T, usize)> {
     let x = memory.pop_or_default();
     let index = match x {
         Value::Pointer(ptr) => ptr,
@@ -52,19 +54,22 @@ pub fn get_value_as_mut<T: Object + Clone + Default>(memory: &mut Memory) -> Opt
             let val = match any.downcast_mut::<T>() {
                 Some(v) => v,
                 None => {
-                    warn!("Type Error: Expected {}, but failed", std::any::type_name::<T>());
+                    warn!(
+                        "Type Error: Expected {}, but failed",
+                        std::any::type_name::<T>()
+                    );
                     panic!()
-                },
+                }
             };
             Some((val, index))
-        },
+        }
         Some(HeapValue::StackValue(_)) => {
             warn!("Expected String, Found Basic Stack Value Types");
             None
-        },
+        }
         None => {
             warn!("Nothing was Found in Heap");
             None
-        },
+        }
     }
 }

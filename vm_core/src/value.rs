@@ -1,13 +1,20 @@
 // use std::{any::Any, fmt::Debug};
 
-use std::{fmt::Display, ops::{Add, Div, Mul, Rem, Sub}, str::FromStr};
+use std::{
+    fmt::Display,
+    ops::{Add, Div, Mul, Rem, Sub},
+    str::FromStr,
+};
 
 use serde::{Deserialize, Serialize};
 
 use log::error;
 
-use crate::{error, memory::Memory, types::{Object, Printable}};
-
+use crate::{
+    error,
+    memory::Memory,
+    types::{Object, Printable},
+};
 
 // pub type Value = i32;
 
@@ -123,7 +130,7 @@ impl Mul for Value {
             Value::Character(_) => Value::Character((self.as_offset() * rhs.as_offset()) as u8),
             Value::Integer(_) => Value::Integer((self.as_offset() * rhs.as_offset()) as i32),
             Value::Float(f) => Value::Float(f * rhs.as_f64()),
-            Value::Pointer(_) => Self::default()
+            Value::Pointer(_) => Self::default(),
         }
     }
 }
@@ -143,7 +150,7 @@ impl Div for Value {
             Value::Character(_) => Value::Character((self.as_offset() / rhs.as_offset()) as u8),
             Value::Integer(_) => Value::Integer((self.as_offset() / rhs.as_offset()) as i32),
             Value::Float(f) => Value::Float(f / rhs.as_f64()),
-            Value::Pointer(_) => Self::default()
+            Value::Pointer(_) => Self::default(),
         }
     }
 }
@@ -163,7 +170,7 @@ impl Rem for Value {
             Value::Character(_) => Value::Character((self.as_offset() % rhs.as_offset()) as u8),
             Value::Integer(_) => Value::Integer((self.as_offset() % rhs.as_offset()) as i32),
             Value::Float(f) => Value::Float(f % rhs.as_f64()),
-            Value::Pointer(_) => Self::default()
+            Value::Pointer(_) => Self::default(),
         }
     }
 }
@@ -177,7 +184,7 @@ impl Display for Value {
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub enum HeapValue {
     StackValue(Value),
-    Object(Box<dyn Object>)
+    Object(Box<dyn Object>),
 }
 
 impl HeapValue {
@@ -219,7 +226,7 @@ impl Printable for Value {
                 Some(HeapValue::Object(object)) => object.print(memory),
                 None => {
                     error!("Null Pointer Exception.");
-                },
+                }
             },
         }
     }

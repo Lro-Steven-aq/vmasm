@@ -7,8 +7,6 @@ use vm_core::{
     value,
 };
 
-
-
 pub fn parse(input: &str) -> Result<Vec<Instruction>> {
     let mut result = Vec::<Instruction>::new();
     for line in input.split("\n") {
@@ -18,7 +16,6 @@ pub fn parse(input: &str) -> Result<Vec<Instruction>> {
 
     Ok(result)
 }
-
 
 fn get_command<'a>(e: &Vec<&'a str>) -> &'a str {
     match e.first() {
@@ -86,7 +83,9 @@ fn parse_push(mut e: Vec<&str>) -> Result<Instruction> {
         None => "",
     };
     if val.is_empty() {
-        return Err(VirtualMachineError::RuntimeError("Missing an argument of `push`".to_string()));
+        return Err(VirtualMachineError::RuntimeError(
+            "Missing an argument of `push`".to_string(),
+        ));
     }
     Ok(Instruction::PUSH(value::from_str(val)))
 }
@@ -120,7 +119,11 @@ fn parse_jump(mut e: Vec<&str>, current_pc: usize, conditional: bool) -> Result<
     e.remove(0);
     let target = match e.first() {
         Some(v) => *v,
-        None => return Err(VirtualMachineError::RuntimeError("Missing Jump Target".to_string())),
+        None => {
+            return Err(VirtualMachineError::RuntimeError(
+                "Missing Jump Target".to_string(),
+            ));
+        }
     };
 
     let target_pc = if let Some(offset) = target.strip_prefix('+') {
@@ -147,7 +150,9 @@ fn parse_jump(mut e: Vec<&str>, current_pc: usize, conditional: bool) -> Result<
         },
         None => {
             error!("Invalid Jump Target: {target}");
-            return Err(VirtualMachineError::RuntimeError("Invalid Jump Target".to_string()));
+            return Err(VirtualMachineError::RuntimeError(
+                "Invalid Jump Target".to_string(),
+            ));
         }
     };
 
@@ -162,9 +167,11 @@ fn parse_call(mut e: Vec<&str>) -> Result<Instruction> {
     e.remove(0);
     let function_name = match e.first() {
         Some(v) => *v,
-        None => return Err(VirtualMachineError::UnknownFunctionCalling(
-            "Unknown Function.".to_string()
-        )),
+        None => {
+            return Err(VirtualMachineError::UnknownFunctionCalling(
+                "Unknown Function.".to_string(),
+            ));
+        }
     };
     Ok(Instruction::CALL(function_name.to_string()))
 }
@@ -173,38 +180,42 @@ fn parse_exit() -> Result<Instruction> {
     Ok(Instruction::EXIT())
 }
 
-fn parse_store(mut e: Vec<& str>) -> Result<Instruction> {
+fn parse_store(mut e: Vec<&str>) -> Result<Instruction> {
     e.remove(0);
     let x = match e.first() {
         Some(v) => *v,
         None => {
-            return Err(VirtualMachineError::RuntimeError("Missing Argument(s)".to_string()));
-        },
+            return Err(VirtualMachineError::RuntimeError(
+                "Missing Argument(s)".to_string(),
+            ));
+        }
     };
     let v = match x.parse::<usize>() {
         Ok(v) => v,
         Err(_) => {
             error!("Expect int value, found other type.");
             0
-        },
+        }
     };
     Ok(Instruction::STORE(v))
 }
 
-fn parse_load(mut e: Vec<& str>) -> Result<Instruction> {
+fn parse_load(mut e: Vec<&str>) -> Result<Instruction> {
     e.remove(0);
     let x = match e.first() {
         Some(v) => *v,
         None => {
-            return Err(VirtualMachineError::RuntimeError("Missing Argument(s)".to_string()));
-        },
+            return Err(VirtualMachineError::RuntimeError(
+                "Missing Argument(s)".to_string(),
+            ));
+        }
     };
     let v = match x.parse::<usize>() {
         Ok(v) => v,
         Err(_) => {
             error!("Expect int value, found other type.");
             0
-        },
+        }
     };
     Ok(Instruction::LOAD(v))
 }
@@ -217,12 +228,15 @@ fn parse_loadi() -> Result<Instruction> {
     Ok(Instruction::LOADI())
 }
 
-
 fn parse_new(mut e: Vec<&str>) -> Result<Instruction> {
     e.remove(0);
     let type_name = match e.first() {
         Some(v) => *v,
-        None => return Err(VirtualMachineError::RuntimeError("Missing type name".to_string())),
+        None => {
+            return Err(VirtualMachineError::RuntimeError(
+                "Missing type name".to_string(),
+            ));
+        }
     };
     e.remove(0);
 

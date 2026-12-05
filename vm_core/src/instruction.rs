@@ -2,9 +2,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::{control::Block, value};
 
-
-
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum Instruction {
     NONE,
@@ -16,25 +13,20 @@ pub enum Instruction {
     SWAP(),
 
     //
-
     ADD(),
     MINUS(),
     MULTIPLE(),
     DIVIDE(),
 
     // Compare: eq=0, gt=1, lt=-1
-
     CMP(),
 
     //
-
     JUMP(Block),
     JUMPIFTRUE(Block),
     CALL(String),
 
     EXIT(),
-
-
 
     /// Heap Memory.
     STORE(usize),
@@ -50,6 +42,6 @@ pub enum Instruction {
     COMMENT(), // 注释指令
 }
 /*
-    
+
 
 */

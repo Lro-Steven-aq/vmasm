@@ -12,16 +12,15 @@ impl Display for ValueParseError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::InvalidInteger(i) => write!(f, "Value Parse Integer Error: when parsing: {}", *i),
-            Self::InvalidPointer(ptr) => write!(f, "Value Parse Pointer Error: when parsing: {}", ptr),
-
+            Self::InvalidPointer(ptr) => {
+                write!(f, "Value Parse Pointer Error: when parsing: {}", ptr)
+            }
         }
     }
 }
 
-
 #[derive(Debug, Error)]
 pub enum VirtualMachineError {
-
     #[error("Unknown Instruction: {0}")]
     UnknownInstruction(String),
 
@@ -35,7 +34,7 @@ pub enum VirtualMachineError {
     HeapOutOfIndex(usize),
 
     #[error("Type not match, expected {expected}, found {found}")]
-    TypeNotMatch{expected: String, found: String},
+    TypeNotMatch { expected: String, found: String },
 
     #[error("Unknown function is called, name: {0}")]
     UnknownFunctionCalling(String),
@@ -51,20 +50,16 @@ pub enum VirtualMachineError {
 
     #[error("Runtime exception: {0}")]
     RuntimeError(String),
-
 }
 
 pub type Result<OkType> = std::result::Result<OkType, VirtualMachineError>;
 pub type ResultIgnoringOk = Result<()>;
 
-
-
 #[derive(Debug, Error)]
 pub enum BinaryProgramLoadError {
-
     #[error("Maybe file type not satisified: {0}")]
     FileTypeLoad(#[from] postcard::Error),
 
     #[error("Error to write to file: {0}")]
-    AccessToWrite(#[from] std::io::Error)
+    AccessToWrite(#[from] std::io::Error),
 }
