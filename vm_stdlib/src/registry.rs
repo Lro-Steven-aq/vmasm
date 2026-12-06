@@ -19,7 +19,7 @@ use crate::{
     },
 };
 
-pub use capi::VmApi;
+pub(crate) use capi::VmApi;
 
 pub type BuiltinFunction = fn(&mut Memory) -> ResultIgnoringOk;
 

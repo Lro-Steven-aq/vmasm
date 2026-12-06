@@ -3,4 +3,4 @@ pub(crate) mod utils;
 
 mod registry;
 
-pub use registry::{BuiltinEntry, CNativeFunction, VmApi, lookup, native_api};
+pub use registry::{BuiltinEntry, CNativeFunction, lookup, native_api};
