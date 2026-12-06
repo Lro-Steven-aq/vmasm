@@ -6,6 +6,7 @@ edition = "2024"
 [dependencies]
 lazy_static = "1.5.1"
 libloading = "0.9.1"
+chrono = { version = "0.4", features = ["clock"] }
 
 log.workspace = true
 vm_core.workspace = true

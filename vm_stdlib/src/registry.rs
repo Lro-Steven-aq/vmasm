@@ -14,10 +14,8 @@ use log::{error, warn};
 use vm_core::{error::ResultIgnoringOk, memory::Memory};
 
 use crate::{
-    registry::capi::VM_API,
-    stdlib::{
-        math::register_math, none::register_none, stdio::register_stdio, string::register_string,
-        types::register_type,
+    registry::capi::VM_API, stdlib::{
+        date::register_time, fs::register_fs, math::register_math, none::register_none, stdio::register_stdio, string::register_string, types::register_type,
     },
 };
 
@@ -85,6 +83,8 @@ fn initialize_builtin_functions(mut registry: FunctionTable) -> FunctionTable {
     register_type(&mut registry);
     register_string(&mut registry);
     register_math(&mut registry);
+    register_time(&mut registry);
+    register_fs(&mut registry);
     registry
 }
 

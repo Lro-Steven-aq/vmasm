@@ -1,13 +1,11 @@
 #![allow(unused)]
-use log::warn;
+use log::{error, warn};
 
 use vm_core::{
-    memory::Memory,
-    types::Object,
-    value::{HeapValue, Value},
+    error::{ResultIgnoringOk, VirtualMachineError}, memory::Memory, types::Object, value::{HeapValue, Value},
 };
 
-pub fn get_value_as<T: Object + Clone + Default>(memory: &mut Memory) -> Option<(T, usize)> {
+pub(crate) fn get_value_as<T: Object + Clone + Default>(memory: &mut Memory) -> Option<(T, usize)> {
     let x = memory.pop_or_default();
     let index = match x {
         Value::Pointer(ptr) => ptr,
@@ -37,7 +35,7 @@ pub fn get_value_as<T: Object + Clone + Default>(memory: &mut Memory) -> Option<
     }
 }
 
-pub fn get_value_as_mut<T: Object + Clone + Default>(
+pub(crate) fn get_value_as_mut<T: Object + Clone + Default>(
     memory: &mut Memory,
 ) -> Option<(&mut T, usize)> {
     let x = memory.pop_or_default();
@@ -72,4 +70,9 @@ pub fn get_value_as_mut<T: Object + Clone + Default>(
             None
         }
     }
+}
+
+pub(crate) fn expect_error(expected: &str, msg: &str) -> ResultIgnoringOk {
+    error!("Expected {expected}, found other: {msg}");
+    Err(VirtualMachineError::EmptyStack)
 }

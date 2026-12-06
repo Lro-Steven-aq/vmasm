@@ -1,4 +1,4 @@
-use std::any;
+use std::{any, ops::{Deref, DerefMut}, path::Path};
 
 use serde::{Deserialize, Serialize};
 
@@ -48,7 +48,26 @@ impl Default for String {
 
 impl std::fmt::Display for String {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.as_str())
+        write!(f, "{}", self.content)
+    }
+}
+
+impl AsRef<Path> for String {
+    fn as_ref(&self) -> &Path {
+        Path::new(&self.content)
+    }
+}
+
+impl Deref for String {
+    type Target = std::string::String;
+    fn deref(&self) -> &Self::Target {
+        &self.content
+    }
+}
+
+impl DerefMut for String {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.content
     }
 }
 
