@@ -1,0 +1,105 @@
+{
+    // 使用 IntelliSense 了解相关属性。 
+    // 悬停以查看现有属性的描述。
+    // 欲了解更多信息，请访问: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+
+        {
+            "name": "Debug unit tests in library 'vm_core'",
+            "type": "lldb",
+            "request": "launch",
+            "cargo": {
+                "args": [
+                    "test",
+                    "--package=vm_core",
+                ]
+            }
+        },
+        {
+            "name": "Debug unit tests in library 'vm_compiler'",
+            "type": "lldb",
+            "request": "launch",
+            "cargo": {
+                "args": [
+                    "test",
+                    "--package=vm_compiler"
+                ]
+            }
+        },
+        {
+            "name": "Debug unit tests in library 'vm_stdlib'",
+            "type": "lldb",
+            "request": "launch",
+            "cargo": {
+                "args": [
+                    "test",
+                    "--package=vm_stdlib"
+                ]
+            }
+        },
+        {
+            "name": "Debug unit tests in library 'vm_runtime'",
+            "type": "lldb",
+            "request": "launch",
+            "cargo": {
+                "args": [
+                    "test",
+                    "--package=vm_runtime"
+                ]
+            }
+        },
+        {
+            "name": "Debug executable 'vm_runtime'",
+            "type": "lldb",
+            "request": "launch",
+            "cargo": {
+                "args": [
+                    "run",
+                    "--bin=vm_runtime",
+                    "--package=vm_runtime",
+                    "--",
+                    "interact"
+                ]
+            },
+            "args": []
+        },
+        {
+            "name": "Debug unit tests in executable 'vm_runtime'",
+            "type": "lldb",
+            "request": "launch",
+            "cargo": {
+                "args": [
+                    "test",
+                    "--bin=vm_runtime",
+                    "--package=vm_runtime"
+                ]
+            }
+        },
+        {
+            "name": "Debug executable 'vm_debugger'",
+            "type": "lldb",
+            "request": "launch",
+            "cargo": {
+                "args": [
+                    "run",
+                    "--bin=vm_debugger",
+                    "--package=vm_debugger"
+                ]
+            },
+            "args": []
+        },
+        {
+            "name": "Debug unit tests in executable 'vm_debugger'",
+            "type": "lldb",
+            "request": "launch",
+            "cargo": {
+                "args": [
+                    "test",
+                    "--bin=vm_debugger",
+                    "--package=vm_debugger"
+                ]
+            }
+        }
+    ]
+}

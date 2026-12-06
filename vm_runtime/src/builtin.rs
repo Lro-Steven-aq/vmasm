@@ -24,7 +24,7 @@ impl FunctionPointer {
     pub fn new<F: Fn(&mut Memory) -> ResultIgnoringOk + 'static>(func: F, name: String) -> Self {
         Self {
             func: Some(Rc::new(func)),
-            name: name,
+            name,
         }
     }
 }
@@ -35,7 +35,7 @@ pub fn from_string_to_function(value: &str) -> Function {
     if let Some((entry, canonical)) = vm_stdlib::lookup(value) {
         match entry {
             vm_stdlib::BuiltinEntry::Rust(func) => {
-                Function::new(move |memory| func(memory), canonical)
+                Function::new(func, canonical)
             }
             vm_stdlib::BuiltinEntry::C(func) => {
                 let function_name = canonical.clone();

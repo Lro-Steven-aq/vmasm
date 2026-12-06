@@ -159,9 +159,8 @@ impl Program {
     pub fn recover_functions(&mut self) -> ResultIgnoringOk {
         let mut names = Vec::new();
         for instruction in &self.source {
-            match instruction {
-                Instruction::CALL(name) => names.push(name.clone()),
-                _ => {}
+            if let Instruction::CALL(func) = instruction {
+                names.push(func.clone());
             }
         }
 
@@ -196,18 +195,18 @@ impl Program {
         self.functions.clear();
     }
 
-    pub fn filter_none(&mut self) {
-        let mut instructions = Vec::new();
-        for instruction in &self.source {
-            if !matches!(instruction, &Instruction::NONE) {
-                instructions.push(instruction.clone());
-            }
-        }
-        self.source = instructions;
-    }
+    // pub fn filter_none(&mut self) {
+    //     let mut instructions = Vec::new();
+    //     for instruction in &self.source {
+    //         if !matches!(instruction, &Instruction::NONE) {
+    //             instructions.push(instruction.clone());
+    //         }
+    //     }
+    //     self.source = instructions;
+    // }
 
     pub fn is_empty(&mut self) -> bool {
-        self.filter_none();
+        // self.filter_none();
         self.source.is_empty()
     }
 }

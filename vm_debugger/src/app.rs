@@ -89,7 +89,7 @@ impl Debugger {
             return Ok(());
         }
         self.vm = Program::new(vm_runtime::parser::parse(&self.code)?);
-        self.vm.filter_none();
+        // self.vm.filter_none();
         Ok(())
     }
 

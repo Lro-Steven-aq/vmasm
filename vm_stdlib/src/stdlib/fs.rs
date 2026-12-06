@@ -1,4 +1,6 @@
-/// Namespace: std/fs/
+//! Namespace: std/fs/
+
+#![allow(clippy::single_element_loop)]
 use std::fs;
 use vm_core::{FALSE, TRUE, error::ResultIgnoringOk, memory::Memory, value::Value};
 

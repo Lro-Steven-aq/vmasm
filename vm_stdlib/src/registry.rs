@@ -15,7 +15,7 @@ use vm_core::{error::ResultIgnoringOk, memory::Memory};
 
 use crate::{
     registry::capi::VM_API, stdlib::{
-        date::register_time, fs::register_fs, math::register_math, none::register_none, stdio::register_stdio, string::register_string, types::register_type,
+        time::register_time, fs::register_fs, math::register_math, none::register_none, stdio::register_stdio, string::register_string, types::register_type,
     },
 };
 
@@ -121,10 +121,8 @@ fn __register_native_from_path(registry: &mut FunctionTable, path: &Path) {
 
         for entry in entries.flatten() {
             let path = entry.path();
-            if path.is_file() && is_native_library(&path) {
-                if let Err(e) = __load_a_library(registry, &path) {
-                    error!("{e}");
-                }
+            if path.is_file() && is_native_library(&path) && let Err(e) = __load_a_library(registry, &path) {
+                error!("{e}");
             }
         }
     } else if let Err(e) = __load_a_library(registry, path) {

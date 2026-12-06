@@ -1,4 +1,4 @@
-/// Namespace: std/time/
+//! Namespace: std/time/
 
 use chrono::Local;
 use vm_core::{
