@@ -82,8 +82,9 @@ fn flush_stdio() -> ResultIgnoringOk {
     };
     Ok(())
 }
-
-pub(crate) fn register_stdio(registry: &mut FunctionTable) {
+use crate::registry::STDLIB_REGISTRY;
+#[linkme::distributed_slice(STDLIB_REGISTRY)]
+fn register_stdio(registry: &mut FunctionTable) {
     register(registry, "print", print);
 
     for alias in ["print_char", "printchar", "printch"] {

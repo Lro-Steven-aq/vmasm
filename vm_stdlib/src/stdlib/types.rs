@@ -62,8 +62,9 @@ fn as_float(memory: &mut Memory) -> ResultIgnoringOk {
     });
     Ok(())
 }
-
-pub(crate) fn register_type(registry: &mut FunctionTable) {
+use crate::registry::STDLIB_REGISTRY;
+#[linkme::distributed_slice(STDLIB_REGISTRY)]
+fn register_type(registry: &mut FunctionTable) {
     for alias in [
         "std/type/as_int",
         "std/type/as_integer",

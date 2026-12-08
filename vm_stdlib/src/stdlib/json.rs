@@ -1,7 +1,8 @@
 use crate::registry::FunctionTable;
 
 
-
-pub(crate) fn register_json(registry: &mut FunctionTable) {
+use crate::registry::STDLIB_REGISTRY;
+#[linkme::distributed_slice(STDLIB_REGISTRY)]
+fn register_json(registry: &mut FunctionTable) {
     
 }

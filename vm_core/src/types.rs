@@ -33,7 +33,8 @@ pub struct TypeRegistration {
     pub factory: TypeFactory,
 }
 
-inventory::collect!(TypeRegistration);
+#[linkme::distributed_slice]
+pub static TYPE_REGISTRATIONS: [TypeRegistration] = [..];
 
 /// Create a heap object by type name.
 pub(crate) fn deserialize(
@@ -41,7 +42,7 @@ pub(crate) fn deserialize(
     args: Vec<String>,
 ) -> Result<Box<dyn Object>, VirtualMachineError> {
     let mut found = None;
-    for registration in inventory::iter::<TypeRegistration> {
+    for registration in TYPE_REGISTRATIONS.iter() {
         if registration.name == type_name
             || registration.aliases.contains(&type_name)
         {

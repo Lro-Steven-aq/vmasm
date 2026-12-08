@@ -11,17 +11,19 @@ pub mod value;
 #[macro_export]
 macro_rules! register_type {
     ($ty:ty) => {
-        $crate::__private::inventory::submit! {
-            $crate::types::TypeRegistration {
-                name: <$ty as $crate::types::HeapType>::TYPE_NAME,
-                aliases: <$ty as $crate::types::HeapType>::ALIASES,
-                factory: |args| {
-                    Ok(Box::new(
-                        <$ty as $crate::types::HeapType>::from_args(args)?
-                    ))
-                },
-            }
-        }
+        const _: () = {
+            #[ $crate::__private::linkme::distributed_slice($crate::types::TYPE_REGISTRATIONS) ]
+            static REGISTRATION: $crate::types::TypeRegistration =
+                $crate::types::TypeRegistration {
+                    name: <$ty as $crate::types::HeapType>::TYPE_NAME,
+                    aliases: <$ty as $crate::types::HeapType>::ALIASES,
+                    factory: |args| {
+                        Ok(Box::new(
+                            <$ty as $crate::types::HeapType>::from_args(args)?
+                        ))
+                    },
+                };
+        };
     };
 }
 
@@ -35,7 +37,7 @@ macro_rules! register_types {
 
 #[doc(hidden)]
 pub mod __private {
-    pub use inventory;
+    pub use linkme;
 }
 
 pub const FALSE: i32 = 0;

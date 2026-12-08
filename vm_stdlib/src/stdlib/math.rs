@@ -269,8 +269,9 @@ fn register_alias(registry: &mut FunctionTable, func: BuiltinFunction, aliases: 
         register(registry, *alias, func);
     }
 }
-
-pub(crate) fn register_math(registry: &mut FunctionTable) {
+use crate::registry::STDLIB_REGISTRY;
+#[linkme::distributed_slice(STDLIB_REGISTRY)]
+fn register_math(registry: &mut FunctionTable) {
     register_alias(registry, pi, &["pi"]);
     register_alias(registry, e, &["e"]);
     register_alias(registry, is_positive, &["is_positive", "ispositive"]);

@@ -49,10 +49,6 @@ impl HeapType for RequestObject {
             Ok(v) => v,
             Err(e) => return e,
         };
-        let method = match args.get(1).ok_or(Err(vm_core::error::VirtualMachineError::RuntimeError("Missing Argument".to_string()))) {
-            Ok(v) => v,
-            Err(e) => return e,
-        };
         let header = args.get(1).cloned().unwrap_or_else(String::default);
 
         Ok(Self {url: url.to_string(), header})
@@ -118,6 +114,8 @@ fn build_request(memory: &mut Memory) -> ResultIgnoringOk {
 }
 
 /*Add Some `Methods`: get/post for ReqObj latter*/
-pub(crate) fn register_net(registry: &mut FunctionTable) {
+use crate::registry::STDLIB_REGISTRY;
+#[linkme::distributed_slice(STDLIB_REGISTRY)]
+fn register_net(registry: &mut FunctionTable) {
     register(registry, "std/net/build_request", build_request);
 }

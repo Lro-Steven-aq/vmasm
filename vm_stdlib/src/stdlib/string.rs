@@ -78,8 +78,9 @@ fn not_found() -> ResultIgnoringOk {
     warn!("Not found!");
     Err(VirtualMachineError::EmptyStack)
 }
-
-pub(crate) fn register_string(registry: &mut FunctionTable) {
+use crate::registry::STDLIB_REGISTRY;
+#[linkme::distributed_slice(STDLIB_REGISTRY)]
+fn register_string(registry: &mut FunctionTable) {
     for alias in ["std/string/length", "std/string/len"] {
         register(registry, alias, string_length);
     }

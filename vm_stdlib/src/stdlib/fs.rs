@@ -38,8 +38,9 @@ fn exist(memory: &mut Memory) -> ResultIgnoringOk {
     }
     Ok(())
 }
-
-pub(crate) fn register_fs(registry: &mut FunctionTable) {
+use crate::registry::STDLIB_REGISTRY;
+#[linkme::distributed_slice(STDLIB_REGISTRY)]
+fn register_fs(registry: &mut FunctionTable) {
     
     for alias in [
         "std/fs/read_to_string",

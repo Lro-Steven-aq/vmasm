@@ -5,7 +5,7 @@ edition = "2024"
 
 [dependencies]
 dyn-clone.workspace = true
-inventory.workspace = true
+linkme.workspace = true
 log.workspace = true
 serde.workspace = true
 thiserror.workspace = true

@@ -9,6 +9,7 @@ libloading = "0.9.1"
 chrono = { version = "0.4", features = ["clock"] }
 
 log.workspace = true
+linkme.workspace = true
 vm_core.workspace = true
 typetag.workspace = true
 serde.workspace = true

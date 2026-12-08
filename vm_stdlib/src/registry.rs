@@ -13,11 +13,7 @@ use libloading::{Library, library_filename};
 use log::{error, warn};
 use vm_core::{error::ResultIgnoringOk, memory::Memory};
 
-use crate::{
-    registry::capi::VM_API, stdlib::{
-        fs::register_fs, json::register_json, math::register_math, net::register_net, none::register_none, stdio::register_stdio, string::register_string, time::register_time, types::register_type,
-    },
-};
+use crate::registry::capi::VM_API;
 
 pub(crate) use capi::VmApi;
 
@@ -49,7 +45,8 @@ lazy_static! {
         tmp
     };
 }
-
+#[linkme::distributed_slice]
+pub(crate) static STDLIB_REGISTRY: [fn(&mut FunctionTable)];
 /// Resolve a builtin name to its implementation and canonical name.
 pub fn lookup(value: &str) -> Option<(BuiltinEntry, String)> {
     FUNCTION_REGISTRY.get(value).cloned()
@@ -77,19 +74,13 @@ pub fn native_api() -> *const VmApi {
 }
 
 fn initialize_builtin_functions(mut registry: FunctionTable) -> FunctionTable {
-    register_none(&mut registry);
-    register_native(&mut registry);
-    register_stdio(&mut registry);
-    register_type(&mut registry);
-    register_string(&mut registry);
-    register_math(&mut registry);
-    register_time(&mut registry);
-    register_fs(&mut registry);
-    register_net(&mut registry);
-    register_json(&mut registry);
+    for register_function in STDLIB_REGISTRY {
+        register_function(&mut registry);
+    }
     registry
 }
 
+#[linkme::distributed_slice(STDLIB_REGISTRY)]
 fn register_native(registry: &mut FunctionTable) {
     if let Ok(libraries) = std::env::var("VM_LIBRARIES") {
         for library in std::env::split_paths(&libraries) {

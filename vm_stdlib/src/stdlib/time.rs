@@ -32,8 +32,9 @@ fn timestamp_to_human_readable_string(memory: &mut Memory) -> ResultIgnoringOk {
 
     Ok(())
 }
-
-pub(crate) fn register_time(registry: &mut FunctionTable) {
+use crate::registry::STDLIB_REGISTRY;
+#[linkme::distributed_slice(STDLIB_REGISTRY)]
+fn register_time(registry: &mut FunctionTable) {
 
     for alias in [
         "std/time/timestamp",
