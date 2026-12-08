@@ -15,7 +15,7 @@ use vm_core::{error::ResultIgnoringOk, memory::Memory};
 
 use crate::{
     registry::capi::VM_API, stdlib::{
-        time::register_time, fs::register_fs, math::register_math, none::register_none, stdio::register_stdio, string::register_string, types::register_type,
+        fs::register_fs, json::register_json, math::register_math, net::register_net, none::register_none, stdio::register_stdio, string::register_string, time::register_time, types::register_type,
     },
 };
 
@@ -85,6 +85,8 @@ fn initialize_builtin_functions(mut registry: FunctionTable) -> FunctionTable {
     register_math(&mut registry);
     register_time(&mut registry);
     register_fs(&mut registry);
+    register_net(&mut registry);
+    register_json(&mut registry);
     registry
 }
 

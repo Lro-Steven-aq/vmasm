@@ -10,3 +10,5 @@ chrono = { version = "0.4", features = ["clock"] }
 
 log.workspace = true
 vm_core.workspace = true
+typetag.workspace = true
+serde.workspace = true

@@ -24,7 +24,7 @@ impl String {
     pub fn deserialize(
         args: Vec<std::string::String>,
     ) -> Result<Box<dyn super::Object>, VirtualMachineError> {
-        Ok(Box::new(Self::new(args.join(" "))))
+        Ok(Box::new(<Self as super::HeapType>::from_args(args)?))
     }
 
     pub fn length(&self) -> usize {
@@ -87,6 +87,19 @@ impl super::Printable for String {
         print!("{}", self.content)
     }
 }
+
+impl super::HeapType for String {
+    const TYPE_NAME: &'static str = "string";
+    const ALIASES: &'static [&'static str] = &["String"];
+
+    fn from_args(
+        args: Vec<std::string::String>,
+    ) -> Result<Self, VirtualMachineError> {
+        Ok(Self::new(args.join(" ")))
+    }
+}
+
+crate::register_type!(String);
 
 #[cfg(test)]
 mod tests {

@@ -3745,6 +3745,7 @@ name = "vm_core"
 version = "0.1.0"
 dependencies = [
  "dyn-clone",
+ "inventory",
  "log",
  "postcard",
  "serde",
@@ -3786,6 +3787,8 @@ dependencies = [
  "lazy_static",
  "libloading 0.9.1",
  "log",
+ "serde",
+ "typetag",
  "vm_core",
 ]
 

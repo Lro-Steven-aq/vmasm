@@ -1,7 +1,7 @@
 add_rules("mode.debug", "mode.release")
 
 target("vm_api")
-    set_kind("binary")
+    set_kind("static") --signal header file
     add_files("src/*.cpp")
 
 --

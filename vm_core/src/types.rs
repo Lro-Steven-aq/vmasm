@@ -13,25 +13,50 @@ pub trait Object: Send + Sync + Debug + DynClone + Printable + 'static {
 }
 
 pub trait Printable {
-    fn print(&self, memory: &mut Memory) -> ();
+    fn print(&self, __memory: &mut Memory);
 }
 
-type DeserializeFn = fn(Vec<String>) -> Result<Box<dyn Object>, VirtualMachineError>;
+/// A heap type that can be created by `NEW <type> <args...>`.
+pub trait HeapType: Object + Sized {
+    const TYPE_NAME: &'static str;
+    const ALIASES: &'static [&'static str] = &[];
 
-/// 按类型名动态创建堆对象。新类型在这里注册。
-pub fn deserialize(
+    fn from_args(args: Vec<String>) -> Result<Self, VirtualMachineError>;
+}
+
+pub type TypeFactory =
+    fn(Vec<String>) -> Result<Box<dyn Object>, VirtualMachineError>;
+
+pub struct TypeRegistration {
+    pub name: &'static str,
+    pub aliases: &'static [&'static str],
+    pub factory: TypeFactory,
+}
+
+inventory::collect!(TypeRegistration);
+
+/// Create a heap object by type name.
+pub(crate) fn deserialize(
     type_name: &str,
     args: Vec<String>,
 ) -> Result<Box<dyn Object>, VirtualMachineError> {
-    let deserializer: DeserializeFn = match type_name {
-        "string" | "String" => string::String::deserialize,
-        _ => {
-            return Err(VirtualMachineError::DeserializePanic(format!(
-                "Unknown heap type: {type_name}"
-            )));
+    let mut found = None;
+    for registration in inventory::iter::<TypeRegistration> {
+        if registration.name == type_name
+            || registration.aliases.contains(&type_name)
+        {
+            found = Some(registration);
+            break;
         }
-    };
-    deserializer(args)
+    }
+
+    let registration = found.ok_or_else(|| {
+        VirtualMachineError::DeserializePanic(format!(
+            "Unknown heap type: {type_name}"
+        ))
+    })?;
+
+    (registration.factory)(args)
 }
 
 clone_trait_object!(Object);
