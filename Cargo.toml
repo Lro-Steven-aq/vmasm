@@ -7,6 +7,7 @@ members = [
     "vm_runtime",
     "vm_debugger"
 ]
+
 [workspace.dependencies]
 dyn-clone = "1.0.20"
 env_logger = "0.11.11"
@@ -21,3 +22,6 @@ vm_core = { path = "vm_core" }
 vm_compiler = { path = "vm_compiler" }
 vm_stdlib = { path = "vm_stdlib" }
 vm_runtime = { path = "vm_runtime" }
+
+[workspace.package]
+version = "1.11.0"

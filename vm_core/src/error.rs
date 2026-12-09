@@ -48,6 +48,9 @@ pub enum VirtualMachineError {
     #[error("Unable to deserialize this. Info: {0}")]
     DeserializePanic(String),
 
+    #[error("Network Error")]
+    NetworkError(String),
+
     #[error("Runtime exception: {0}")]
     RuntimeError(String),
 }
