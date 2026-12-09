@@ -1,13 +1,16 @@
+use std::collections::BTreeMap;
+
 use log::error;
 
 use vm_runtime::{
-    error::ResultIgnoringOk,
-    program::{self, Program},
+    error::ResultIgnoringOk, program::{self, Program}, value::{HeapValue, Value},
 };
 
 pub struct Debugger {
     code: String,
     vm: program::Program,
+
+    changed: bool
 }
 
 impl Debugger {
@@ -16,6 +19,8 @@ impl Debugger {
         Self {
             code: String::from("Please Write Your VmASM Code Here"),
             vm: Program::new(Vec::new()),
+
+            changed: false,
         }
     }
 }
@@ -34,7 +39,8 @@ impl Debugger {
         ui.vertical(|ui| {
             ui.label("Input(VMASM): ");
             if ui.add_sized([500.0, 300.0], egui::TextEdit::multiline(&mut self.code)).changed() {
-                self.update_vm().unwrap_or_else(|e| error!("{e}"));
+                self.changed = true;
+                // self.update_vm().unwrap_or_else(|e| error!("{e}"));
             };
 
             ui.separator();
@@ -69,23 +75,29 @@ impl Debugger {
                 Err(e) => error!("{e}"),
             }
         }
+        if ui.button("Clear memory").clicked() {
+            match self.vm.current_memory_mut().clear() {
+                Ok(_) => {},
+                Err(e) => error!("Error: {e}"),
+            }
+        }
     }
 
     fn add_memory_view(&mut self, ui: &mut egui::Ui, __frame: &mut eframe::Frame) {
         ui.label("Stack Memory");
         ui.add_sized(
-            [100.0, 50.0],
-            egui::Label::new(format!("{:?}", self.vm.current_memory().stack)),
+            [500.0, 40.0],
+            egui::Label::new(show_stack(&self.vm.current_memory().stack)),
         );
         ui.label("Heap Memory");
         ui.add_sized(
-            [100.0, 50.0],
-            egui::Label::new(format!("{:?}", self.vm.current_memory().heap)),
+            [500.0, 70.0],
+            egui::Label::new(show_heap(&self.vm.current_memory().heap)),
         );
     }
 
     fn update_vm(&mut self) -> ResultIgnoringOk {
-        if !self.vm.is_empty() {
+        if !self.changed {
             return Ok(());
         }
         self.vm = Program::new(vm_runtime::parser::parse(&self.code)?);
@@ -96,19 +108,49 @@ impl Debugger {
     fn vm_run(&mut self) -> ResultIgnoringOk {
         self.update_vm()?;
         self.vm.execute()?;
-        self.vm.current_memory_mut().clear()?;
+        // self.vm.current_memory_mut().clear()?;
         self.vm_reset()?;
+        self.changed = false;
         Ok(())
     }
 
     fn vm_step(&mut self) -> ResultIgnoringOk {
-        self.update_vm()?;
+        // self.update_vm()?;
         self.vm.step()?;
+        self.changed = false;
+        if self.vm.current_pc() >= self.vm.instructions_length() {
+            self.vm_reset()?;
+            self.vm.current_memory_mut().clear()?;
+        }
         Ok(())
     }
 
     fn vm_reset(&mut self) -> ResultIgnoringOk {
         self.vm.reset_pc();
+        self.changed = false;
         Ok(())
     }
+}
+
+
+fn show_stack(stack: &Vec<Value>) -> String {
+    let mut result = String::default();
+    result.push('[');
+    for i in stack {
+        result.push_str(&i.to_string());
+        result.push_str(", ");
+    }
+    result.push(']');
+    result
+}
+
+fn show_heap(heap: &BTreeMap<usize, HeapValue>) -> String {
+    let mut result = String::default();
+    result.push('{');
+    for (index, value) in heap.iter() {
+        result.push_str(&format!("{index}: {value:?}"));
+        result.push_str(", ");
+    }
+    result.push('}');
+    result
 }

@@ -195,18 +195,13 @@ impl Program {
         self.functions.clear();
     }
 
-    // pub fn filter_none(&mut self) {
-    //     let mut instructions = Vec::new();
-    //     for instruction in &self.source {
-    //         if !matches!(instruction, &Instruction::NONE) {
-    //             instructions.push(instruction.clone());
-    //         }
-    //     }
-    //     self.source = instructions;
-    // }
-
+    #[deprecated]
     pub fn is_empty(&mut self) -> bool {
         // self.filter_none();
         self.source.is_empty()
+    }
+
+    pub fn instructions_length(&self) -> usize {
+        self.source.len()
     }
 }

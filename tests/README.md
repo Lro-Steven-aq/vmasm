@@ -1,4 +1,4 @@
-# VM heap type / String tests
+# VM IR tests
 
 Run all normal and error tests:
 
@@ -7,7 +7,7 @@ python3 tests/run_tests.py
 ```
 
 The runner builds the VM with `cargo build`, runs each `.vmasm` file through
-`target/debug/vm`, compares stdout, and checks error cases for a non-zero exit
+`target/debug/vm_runtime`, compares stdout, and checks error cases for a non-zero exit
 code plus the expected `Error: ...` message. It does not use a shell script.
 
 ## Normal tests
@@ -15,7 +15,7 @@ code plus the expected `Error: ...` message. It does not use a shell script.
 These scripts cover the currently implemented heap type system:
 
 - `NEW string` allocation
-- `string/push`, `string/length`, `string/concat`
+- `std/string/push`, `std/string/length`, `std/string/concat`
 - string printing
 - heap `STORE` / `LOAD` with object pointers
 - dynamic function loading (`CALL newstring`)
@@ -23,7 +23,7 @@ These scripts cover the currently implemented heap type system:
 
 Note: the `typedef` runtime (`TYPEDEF` / `ENDTYPEDEF` and the typedef registry)
 lives on the `unstable-types` branch and is intentionally not merged into the
-stable branch. These tests target the stable `NEW string` + `string/*`
+stable branch. These tests target the stable `NEW string` + `std/string/*`
 implementation only.
 
 ## External function IR

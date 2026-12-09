@@ -3,6 +3,7 @@ examples/*.ir
 tests/*.ir
 tests/errors/*.ir
 lib/*.ir
+*.ir
 cscope.out
 cscope.out.in
 cscope.out.po

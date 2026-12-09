@@ -3775,10 +3775,11 @@ dependencies = [
 
 [[package]]
 name = "vm_debugger"
-version = "1.11.0"
+version = "0.1.0"
 dependencies = [
  "eframe",
  "egui",
+ "env_logger",
  "log",
  "vm_runtime",
 ]

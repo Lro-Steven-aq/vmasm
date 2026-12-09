@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import sys
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent
 WORKSPACE = ROOT.parent
 VM = WORKSPACE / "target" / "debug" / "vm_runtime"
 if sys.platform == "win32":
