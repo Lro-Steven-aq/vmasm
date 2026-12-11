@@ -16,3 +16,4 @@ typetag.workspace = true
 vm_core.workspace = true
 vm_compiler.workspace = true
 vm_stdlib.workspace = true
+clap = { version = "4.6.10", features = ["derive"] }
