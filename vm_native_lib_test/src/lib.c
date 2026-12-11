@@ -1,4 +1,4 @@
-#include "vm_native.h"
+#include <vm_native.h>
 
 static int32_t native_hello(VmMemory *memory, const VmApi *api) {
     return api->push_integer(memory, 42);

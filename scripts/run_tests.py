@@ -7,8 +7,10 @@ import shutil
 import subprocess
 import sys
 
-ROOT = Path(__file__).resolve().parent
-WORKSPACE = ROOT.parent
+SCRIPT_DIR = Path(__file__).resolve().parent
+WORKSPACE = SCRIPT_DIR.parent
+VM_CWD = WORKSPACE / "vm_runtime"
+TESTS_DIR = WORKSPACE / "tests"
 VM = WORKSPACE / "target" / "debug" / "vm_runtime"
 if sys.platform == "win32":
     VM = VM.with_suffix(".exe")
@@ -44,12 +46,12 @@ EXTERNAL_IR_TESTS = [
 ]
 
 NATIVE_TESTS = [
-    ("../vm_native_lib_test/tests/native_hello.vmasm", "42"),
-    ("../vm_native_lib_test/tests/native_double.vmasm", "42"),
-    ("../vm_native_lib_test/tests/native_both.vmasm", "42\n42"),
+    ("vm_native_lib_test/tests/native_hello.vmasm", "42"),
+    ("vm_native_lib_test/tests/native_double.vmasm", "42"),
+    ("vm_native_lib_test/tests/native_both.vmasm", "42\n42"),
 ]
 
-NATIVE_MISSING_TEST = "../vm_native_lib_test/tests/native_missing.vmasm"
+NATIVE_MISSING_TEST = "vm_native_lib_test/tests/native_missing.vmasm"
 
 
 def build() -> bool:
@@ -108,8 +110,8 @@ def run_vm(
         env.update(extra_env)
 
     return subprocess.run(
-        [str(VM), "run", str(ROOT / relative_path)],
-        cwd=ROOT,
+        [str(VM), "run", str(WORKSPACE / relative_path)],
+        cwd=VM_CWD,
         capture_output=True,
         text=True,
         env=env,
@@ -154,7 +156,7 @@ def check_error(
 
 
 def check_external_ir(relative_path: str, expected: str, ir_relative: str) -> bool:
-    ir_path = ROOT / ir_relative
+    ir_path = VM_CWD / ir_relative
     if ir_path.exists():
         ir_path.unlink()
 
@@ -192,13 +194,13 @@ def run_native_tests() -> tuple[int, int]:
         else:
             failed += 1
 
-    native_dir = ROOT / "lib" / "native"
+    native_dir = VM_CWD / "lib" / "native"
     native_dir.mkdir(parents=True, exist_ok=True)
     installed = native_dir / library.name
     try:
         shutil.copy2(library, installed)
         if check_output(
-            "../vm_native_lib_test/tests/native_hello.vmasm",
+            "vm_native_lib_test/tests/native_hello.vmasm",
             "42",
             {"VM_LIBRARIES": ""},
         ):
@@ -227,12 +229,12 @@ def run_native_tests() -> tuple[int, int]:
 def cleanup_function_ir() -> None:
     """Remove cached IR for functions provided by this test suite."""
     for name in ("lib/newstring.ir", "lib/test_ir_compile.ir"):
-        (ROOT / name).unlink(missing_ok=True)
+        (VM_CWD / name).unlink(missing_ok=True)
 
 
 def cleanup_ir() -> None:
-    for pattern in ("tests/*.ir", "tests/errors/*.ir"):
-        for path in ROOT.glob(pattern):
+    for pattern in ("*.ir", "errors/*.ir"):
+        for path in TESTS_DIR.glob(pattern):
             path.unlink(missing_ok=True)
     cleanup_function_ir()
 

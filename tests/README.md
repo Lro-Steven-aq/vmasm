@@ -3,7 +3,7 @@
 Run all normal and error tests:
 
 ```bash
-python3 tests/run_tests.py
+python3 scripts/run_tests.py
 ```
 
 The runner builds the VM with `cargo build`, runs each `.vmasm` file through

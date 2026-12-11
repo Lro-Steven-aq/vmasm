@@ -25,3 +25,4 @@ vm_runtime = { path = "vm_runtime" }
 
 [workspace.package]
 version = "1.11.0"
+license = "MIT" # Whole workspace are under `MIT` License. All the files!

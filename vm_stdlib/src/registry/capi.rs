@@ -1,3 +1,14 @@
+//! Native Function Registry module for C lib.
+//! usage:
+//! ```c
+//! #include <vm_native.h>
+//! static int32_t hello(VmMemory *memory, const VmApi *api) {
+//!     return api->push_integer(memory, (int32_t)'H')
+//! }
+//! ```
+//! 
+//! TODO: More Api, for example typedef(heap), pointer operation, and so on.
+//!       Make all of public methods/functions of `Memory` struct public!
 use vm_core::{memory::Memory, value::Value};
 
 #[repr(C)]

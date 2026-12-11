@@ -1,4 +1,4 @@
-add_includedirs("./include")
+add_includedirs("../vm_api/include")
 
 add_rules("mode.debug", "mode.release")
 

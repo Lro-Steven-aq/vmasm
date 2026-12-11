@@ -4,6 +4,7 @@ tests/*.ir
 tests/errors/*.ir
 lib/*.ir
 *.ir
+.xmake/
 cscope.out
 cscope.out.in
 cscope.out.po
