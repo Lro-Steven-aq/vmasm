@@ -9,7 +9,7 @@ import sys
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 WORKSPACE = SCRIPT_DIR.parent
-VM_CWD = WORKSPACE / "vm_runtime"
+VM_CWD = WORKSPACE
 TESTS_DIR = WORKSPACE / "tests"
 VM = WORKSPACE / "target" / "debug" / "vm_runtime"
 if sys.platform == "win32":
@@ -49,6 +49,10 @@ NATIVE_TESTS = [
     ("vm_native_lib_test/tests/native_hello.vmasm", "42"),
     ("vm_native_lib_test/tests/native_double.vmasm", "42"),
     ("vm_native_lib_test/tests/native_both.vmasm", "42\n42"),
+    ("vm_native_lib_test/tests/native_add.vmasm", "5"),
+    ("vm_native_lib_test/tests/native_increment.vmasm", "42"),
+    ("vm_native_lib_test/tests/native_stack_len.vmasm", "1"),
+    ("vm_native_lib_test/tests/native_new_string.vmasm", "hello"),
 ]
 
 NATIVE_MISSING_TEST = "vm_native_lib_test/tests/native_missing.vmasm"

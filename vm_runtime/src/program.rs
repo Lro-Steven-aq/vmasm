@@ -9,6 +9,9 @@ use vm_core::{
 
 use crate::builtin::{Function, from_string_to_function};
 
+/// The Unit Executable And Controllable Struct.
+/// The Core Struct. 
+/// it stands for a executable ir code set and it's metadata.
 pub struct Program {
     pc: usize,
     source: Vec<Instruction>,
@@ -30,14 +33,17 @@ impl Program {
         }
     }
 
+    /// expose it to `vm_debugger` crate.
     pub fn set_debug(&mut self, debug: bool) {
         self.debug = debug;
     }
 
+    /// expose it for the Memory of User's Function. 
     pub fn get_cloned_memory(&self) -> Memory {
         self.memory.clone()
     }
 
+    /// expose it for the Memory of User's Function. 
     pub fn set_memory(&mut self, memory: Memory) {
         self.memory = memory;
     }
@@ -49,7 +55,8 @@ impl Program {
         }
     }
 
-    /// Return: Is End Of Instructions?
+    /// ## Returns: Is End Of Instructions?
+    /// (private implementation)
     fn __step(&mut self) -> Result<bool> {
         let instruction = self.fetch();
         let mut jumped = false;
@@ -95,6 +102,7 @@ impl Program {
         }
     }
 
+    /// runs all of the `instructions`
     pub fn execute(&mut self) -> ResultIgnoringOk {
         loop {
             let is_eoi = self.__step()?;
@@ -115,6 +123,11 @@ impl Program {
         Ok(())
     }
 
+    /// also: save the compiled code.
+    /// In Version 1.11.0, it hasn't have any compatibility!
+    /// it means that neo-build vm_runtime have no ability to run the binary code(even it can run in previous version).
+    /// But we can make sure the source(*.vmasm) is compatible.
+    /// For example, you write VMASM in the version 1.9, you can compile it and run it again in the latest version! 
     pub fn save_ir_to_disk(
         &self,
         file_name: &str,
@@ -124,6 +137,11 @@ impl Program {
         Ok(())
     }
 
+    /// also: load from the disk as Instructions (Vec\<Instruction\>)
+    /// In Version 1.11.0, it hasn't have any compatibility!
+    /// it means that neo-build vm_runtime have no ability to run the binary code(even it can run in previous version).
+    /// But we can make sure the source(*.vmasm) is compatible.
+    /// For example, you write VMASM in the version 1.9, you can compile it and run it again in the latest version! 
     pub fn load_from_disk(path: &str) -> std::result::Result<Self, BinaryProgramLoadError> {
         let bytes = fs::read(path)?;
         let instructions = postcard::from_bytes::<Vec<Instruction>>(&bytes)?;
@@ -131,12 +149,14 @@ impl Program {
         Ok(program)
     }
 
+    /// Debug mode is taking a peek of memory.
     fn debug(&self, instruction: &Instruction) {
         if self.debug && !matches!(instruction, &Instruction::NONE) {
             debug!("{:?}", self.memory);
         }
     }
 
+    /// check the function
     fn resolve_function(&mut self, name: &str) -> ResultIgnoringOk {
         if self.functions.contains_key(name) {
             return Ok(());
@@ -156,6 +176,7 @@ impl Program {
         function.call(&mut self.memory)
     }
 
+    /// try to recover each function.
     pub fn recover_functions(&mut self) -> ResultIgnoringOk {
         let mut names = Vec::new();
         for instruction in &self.source {
@@ -170,6 +191,11 @@ impl Program {
         Ok(())
     }
 
+}
+
+/// For `vm_debugger`, 
+/// we need to expose these API.
+impl Program {
     pub fn reset_pc(&mut self) {
         self.pc = 0;
     }

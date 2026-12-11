@@ -1,155 +1,123 @@
-#![allow(unreachable_code)]
-use std::{
-    fs,
-    io::{self, stdin},
-};
+//! # Command Line Module.  
+//! Parsing and check the commandline,   
+//! commands supported:   
+//! 1. interact(in debug mode)  
+//! 2. debug  
+//! 3. run/exec/interpret  
+//! 4. compile  
+//! manually check and parse the commandline in this version.  
+//! I will refactor it with `clap` library in version `1.11.0`  
 
-use log::error;
+mod utils;
+use std::fs;
 
-use crate::{
-    error::{ResultIgnoringOk, VirtualMachineError},
-    memory::Memory,
-    parser::parse,
-    program::Program,
-};
+use clap::Parser;
 
-pub fn parse_command_line(mut command_line: Vec<String>) -> ResultIgnoringOk {
-    command_line.remove(0);
-    if command_line.is_empty() {
-        println!(
-            r#"
-            Empty: No Arguments.
-        "#
-        )
+use crate::error::ResultIgnoringOk;
+
+
+/// Use `clap` to parse the commandline arguments.  
+/// The definition is clear and easy to use.(Oh, my disk...).  
+#[derive(Debug, Clone)]
+#[derive(clap::Parser)]
+struct CommandlineArguments {
+    /// Goes to `command` directly.  
+    /// There is no positional arguments.  
+    #[command(subcommand)]
+    command: Command,
+}
+
+/// Commands supported.  
+/// for example:  
+/// ```bash  
+/// vm_runtime compile /path/to/your/source/code  
+/// vm_runtime run /path/to/your/binary/code  
+/// ```  
+#[derive(Debug, Clone)]
+#[derive(clap::Subcommand)]
+enum Command {
+
+    Compile {
+        // #[arg(short, long)]
+        file: String,
+
+        // #[arg(short, long)]
+        output: Option<String>
+    },
+
+    #[command(alias = "exec")]
+    #[command(alias = "interpret")]
+    Run { // also exec/interpret  
+        // #[arg(short, long)]
+        file: String,
+    },
+
+    Interact,
+
+    Debug {
+        // #[arg(short, long)]
+        file: String
     }
+}
 
-    let action = match command_line.first() {
-        Some(v) => v,
-        None => {
-            error!("Missing Action Command!");
-            panic!();
-        }
+/// Distribute the different commands to different processor function.
+pub fn parse_command_line_and_run() -> ResultIgnoringOk {
+    let args = CommandlineArguments::parse();
+
+    match args.command {
+        Command::Compile { file, output } => compile(file, output)?,
+        Command::Run { file } => run(file)?,
+        Command::Debug { file } => debug(file)?,
+        Command::Interact => interact()?,
+    }
+    Ok(())
+}
+
+fn compile(source_file: String, output_file: Option<String>) -> ResultIgnoringOk {
+    let output_file = match output_file {
+        Some(w) => w,
+        None => source_file.clone() + ".ir",
     };
 
-    let file_path = match command_line.get(1) {
-        Some(v) => v,
-        None => &String::new(),
-    };
+    let source_code = fs::read_to_string(source_file)?;
+    let bytecode = vm_compiler::compiler::compile(source_code)?;
+    fs::write(output_file, bytecode)?;
+    Ok(())
+}
 
-    match action.to_lowercase().as_str() {
-        "compile" | "build" => compile(file_path)?,
-        "interprete" | "run" | "exec" => run(file_path, false)?,
-        "debug" | "dbg" => debug(file_path)?,
-        "interact" => interact(file_path)?,
-        _ => error!("Unknown Action."),
+fn run(source_file: String) -> ResultIgnoringOk {
+    let buffer = fs::read(&source_file)?;
+
+    if utils::is_binary(&buffer) {
+        utils::run_as_bytecode(&buffer)?;
+    } else {
+        let mut temp_file_path = source_file.clone();
+        temp_file_path.push_str(".ir");
+
+        compile(source_file, Some(temp_file_path.clone()))?;
+        utils::run_as_bytecode(&fs::read(&temp_file_path)?)?;
+        fs::remove_file(&temp_file_path)?;
     }
     Ok(())
 }
 
-fn compile(file_path: &str) -> ResultIgnoringOk {
-    if file_path.is_empty() {
-        missing_file_path()?;
-    }
-    let code = fs::read_to_string(file_path)?;
-    let instructions = parse(&code)?;
-    let program = Program::new(instructions);
-    let ir_path = format!("{file_path}.ir");
-    match program.save_ir_to_disk(&ir_path) {
-        Ok(_) => {}
-        Err(e) => {
-            error!("Unable to Save.");
-            panic!("{e}");
-        }
-    };
-    Ok(())
-}
+fn debug(source_file: String) -> ResultIgnoringOk {
+    let buffer = fs::read(&source_file)?;
 
-fn run(file_path: &str, debug: bool) -> ResultIgnoringOk {
-    if file_path.is_empty() {
-        missing_file_path()?;
-    }
-    match Program::load_from_disk(file_path) {
-        Ok(program) => run_binary(program, debug)?,
-        Err(_) => run_source(file_path, debug)?,
+    if utils::is_binary(&buffer) {
+        utils::debug_as_bytecode(&buffer)?;
+    } else {
+        let mut temp_file_path = source_file.clone();
+        temp_file_path.push_str(".ir");
+
+        compile(source_file, Some(temp_file_path.clone()))?;
+        utils::debug_as_bytecode(&fs::read(&temp_file_path)?)?;
+        fs::remove_file(&temp_file_path)?;
     }
     Ok(())
 }
 
-fn run_binary(mut program: Program, debug: bool) -> ResultIgnoringOk {
-    program.recover_functions()?;
-    program.set_debug(debug);
-    program.execute()?;
+fn interact() -> ResultIgnoringOk {
+    utils::__interact()?;
     Ok(())
-}
-
-fn run_source(file_path: &str, debug: bool) -> ResultIgnoringOk {
-    let content = match fs::read_to_string(file_path) {
-        Ok(v) => v,
-        Err(e) => {
-            error!("`{file_path}` is neither a valid IR nor a UTF-8 source file: {e}");
-            return Err(VirtualMachineError::Io(io::Error::new(
-                io::ErrorKind::NotFound,
-                "Your path is not found.",
-            )));
-        }
-    };
-    let instructions = parse(&content);
-    let mut program = Program::new(instructions?);
-    program.recover_functions()?;
-    program.set_debug(debug);
-
-    let ir_path = format!("{file_path}.ir");
-    match program.save_ir_to_disk(&ir_path) {
-        Ok(_) => {}
-        Err(__e) => {
-            error!("Unable to Save.");
-            return Err(VirtualMachineError::Io(io::Error::other(
-                "Can't save the IR as byte stream of instructions",
-            )));
-        }
-    };
-    program.execute()?;
-    Ok(())
-}
-
-fn debug(file_path: &str) -> ResultIgnoringOk {
-    // fork from "run" function.
-    run(file_path, true)?;
-    Ok(())
-}
-
-fn interact(__file_path: &str) -> ResultIgnoringOk {
-    // ignore argument(__file_path)
-    __interact()?;
-    Ok(())
-}
-
-fn __interact() -> ResultIgnoringOk {
-    let mut memory = Memory::new();
-    let mut program = Program::new(Vec::new());
-    loop {
-        let mut buffer = String::new();
-        match stdin().read_line(&mut buffer) {
-            Ok(v) => v,
-            Err(_) => {
-                error!("Error to read from console.");
-                panic!();
-            }
-        };
-        let instructions = parse(&buffer)?;
-        program.set_instructions(instructions);
-        program.reset_pc();
-        program.set_memory(std::mem::take(&mut memory));
-        program.set_debug(true);
-        program.execute()?;
-        memory = program.get_cloned_memory();
-    }
-    Ok(())
-}
-
-fn missing_file_path() -> ResultIgnoringOk {
-    error!("Missing File Path!");
-    Err(VirtualMachineError::Io(io::Error::other(
-        "You may miss the argument: `file_path`",
-    )))
 }

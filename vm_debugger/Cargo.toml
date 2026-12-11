@@ -8,5 +8,6 @@ edition = "2024"
 eframe = "0.37.0"
 egui = "0.37.0"
 vm_runtime.workspace = true
+vm_core.workspace = true
 log = { workspace = true }
 env_logger.workspace = true

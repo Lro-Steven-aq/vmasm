@@ -1,0 +1,4 @@
+call native_new_string
+call print
+push 10
+call printch

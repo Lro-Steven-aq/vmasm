@@ -1,10 +1,33 @@
+//! Provide some util functions for `stdlib/*`
+
 #![allow(unused)]
 use log::{error, warn};
 
 use vm_core::{
-    error::{ResultIgnoringOk, VirtualMachineError}, memory::Memory, types::Object, value::{HeapValue, Value},
+    error::{
+        ResultIgnoringOk, 
+        VirtualMachineError
+    }, 
+    memory::Memory, 
+    types::Object, 
+    value::{
+        HeapValue, 
+        Value
+    },
 };
 
+/// get the copy of the last Object(using pointer), then, pop its pointer.
+/// For Example, think the memory as: 
+/// [..., Pointer(20)] | {..., 20: Object(String {content: "Hello"})}
+/// then, after executing the util function, it turns to: 
+/// [..., <other_data>] | {..., 20: Object(String {content: "Hello"})}
+/// If you wanna change the original `Object` value, please use `memory` and the return value `(_, index)` 
+/// directly sync the heap outside. 
+/// ```rust,ignored
+/// let (mut val, index) = get_value_as::<vm_core::types::string::String>(memory);
+/// // do some operation to `val`.
+/// memory.heap.insert(index, val); // sync it manually.
+/// ```
 pub(crate) fn get_value_as<T: Object + Clone + Default>(memory: &mut Memory) -> Option<(T, usize)> {
     let x = memory.pop_or_default();
     let index = match x {
@@ -35,6 +58,19 @@ pub(crate) fn get_value_as<T: Object + Clone + Default>(memory: &mut Memory) -> 
     }
 }
 
+/// get the mutable reference of the `Object`, then pop its pointer. 
+/// /// For Example, think the memory as: 
+/// [..., Pointer(20)] | {..., 20: Object(String {content: "Hello"})}
+/// then, after executing the util function, it turns to: 
+/// [..., <other_data>] | {..., 20: Object(String {content: "Hello"})}
+/// especially if you wanna change it, not only READ it, but also WRITE it
+/// ```rust,ignored
+/// let (mut val, index) = get_value_as::<vm_core::types::string::String>(memory);
+/// // do some operation to `val`.
+/// // automatically sync the `val`, because it's not a copied, it is a reference!
+/// ```
+/// As a result, we strongly suggest using this function if you need to change the `value` itself. 
+/// 
 pub(crate) fn get_value_as_mut<T: Object + Clone + Default>(
     memory: &mut Memory,
 ) -> Option<(&mut T, usize)> {
@@ -72,6 +108,7 @@ pub(crate) fn get_value_as_mut<T: Object + Clone + Default>(
     }
 }
 
+/// formats a `Expected Error`, prints it to `stdout`, returns a `Result<(), VirtualMachineError>`
 pub(crate) fn expect_error(expected: &str, msg: &str) -> ResultIgnoringOk {
     error!("Expected {expected}, found other: {msg}");
     Err(VirtualMachineError::EmptyStack)

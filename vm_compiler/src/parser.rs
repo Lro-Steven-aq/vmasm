@@ -26,7 +26,8 @@ fn get_command<'a>(e: &Vec<&'a str>) -> &'a str {
 
 fn parse_one_line(line: &str, current_pc: usize) -> Result<Instruction> {
     let e = line.split(" ").collect::<Vec<&str>>();
-    let command = get_command(&e);
+    let __tmp = get_command(&e).to_lowercase();
+    let command = __tmp.as_str();
     let instruction = match command {
         "none" | "nope" | "null" | "" => parse_none(),
         "copy" | "cp" | "dup" | "duplicate" => parse_copy(),
@@ -173,7 +174,7 @@ fn parse_call(mut e: Vec<&str>) -> Result<Instruction> {
             ));
         }
     };
-    Ok(Instruction::CALL(function_name.to_string()))
+    Ok(Instruction::CALL(function_name.to_lowercase()))
 }
 
 fn parse_exit() -> Result<Instruction> {

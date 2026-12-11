@@ -31,6 +31,8 @@ impl FunctionPointer {
 
 pub type Function = FunctionPointer;
 
+/// Wrap the original function to `Function` struct. 
+/// If it's native function(C function), use closure to wrap it.
 pub fn from_string_to_function(value: &str) -> Function {
     if let Some((entry, canonical)) = vm_stdlib::lookup(value) {
         match entry {
@@ -59,6 +61,13 @@ pub fn from_string_to_function(value: &str) -> Function {
     }
 }
 
+/// functions loaded from `lib/`, 
+/// we do not have other way to load the external function.
+/// I plan to use `#[linkme::distributed_slice(vm_stdlib::registry::STDLIB_REGISTRY)]` 
+/// and register it while init the function_table in the next version. 
+/// 
+/// It returns a NoneFunction(do nothing), and depends on `recover()` of each function. 
+/// If the function is None, it will automatically load it from `lib/`
 fn extended_function(function_name: &str) -> Function {
     Function {
         func: None,
@@ -83,6 +92,8 @@ impl PartialEq for Function {
 }
 
 impl Function {
+    /// Reject trait `Deref` for null safety,
+    /// and we use this method to call the function for the security. 
     pub fn call(&self, memory: &mut Memory) -> ResultIgnoringOk {
         match &self.func {
             Some(f) => {
@@ -95,6 +106,8 @@ impl Function {
         }
     }
 
+    /// if the `func` field is null, goes to load it from `lib/*.ir` or `lib/*.vmasm`(Try to).
+    /// this will be labelled as `deprecated` in the next version.
     pub fn recover(&mut self, _memory: &mut Memory) -> ResultIgnoringOk {
         if self.func.is_some() {
             return Ok(());

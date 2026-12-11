@@ -28,6 +28,9 @@ jobs:
       - name: Build Rust
         run: cargo build --release
 
+      - name: Install cargo-about
+        run: cargo install cargo-about
+
       - name: Run Tests
         run: python ./scripts/run_tests.py
 

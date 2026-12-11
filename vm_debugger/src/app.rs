@@ -2,9 +2,10 @@ use std::collections::BTreeMap;
 
 use log::error;
 
-use vm_runtime::{
-    error::ResultIgnoringOk, program::{self, Program}, value::{HeapValue, Value},
+use vm_core::{
+    error::ResultIgnoringOk, value::{HeapValue, Value},
 };
+use vm_runtime::program::{self, Program};
 
 pub struct Debugger {
     code: String,

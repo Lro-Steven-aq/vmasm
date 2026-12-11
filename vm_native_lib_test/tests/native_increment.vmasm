@@ -1,0 +1,5 @@
+push 41
+call native_increment
+call print
+push 10
+call printch
