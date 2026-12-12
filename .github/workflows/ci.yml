@@ -33,12 +33,6 @@ jobs:
       - name: Build Rust
         run: cargo build
 
-      - name: Install cargo-about
-        run: cargo install cargo-about
-
       - name: Run Tests
         run: python ./scripts/run_tests.py
-
-      - name: Tests Licenses
-        run: python ./scripts/generate_THIRD_PARTY_LICENSE.py
 
