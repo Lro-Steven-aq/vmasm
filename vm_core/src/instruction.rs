@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::{control::Block, value};
+use crate::{control::StartPc, value};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum Instruction {
@@ -22,8 +22,8 @@ pub enum Instruction {
     CMP(),
 
     //
-    JUMP(Block),
-    JUMPIFTRUE(Block),
+    JUMP(StartPc),
+    JUMPIFTRUE(StartPc),
     CALL(String),
 
     EXIT(),

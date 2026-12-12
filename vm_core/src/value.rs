@@ -246,6 +246,9 @@ pub fn from_str(value: &str) -> Value {
         let mut ch = value.to_string();
         ch.remove(0);
         Value::Character(ch.parse::<char>().unwrap_or_default() as u8)
+    } else if value.contains(".") {
+        let float = value.parse::<f64>().unwrap_or_default();
+        Value::Float(float)
     } else {
         let int = value.to_string();
         Value::Integer(int.parse::<i32>().unwrap_or_default())

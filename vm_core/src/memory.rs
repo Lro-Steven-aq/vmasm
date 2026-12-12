@@ -3,9 +3,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    control::Block,
-    error::{Result, ResultIgnoringOk, VirtualMachineError},
-    value::{HeapValue, Value},
+    control::{StartPc}, error::{Result, ResultIgnoringOk, VirtualMachineError}, value::{HeapValue, Value},
 };
 
 ///
@@ -105,12 +103,12 @@ impl Memory {
         Ok(())
     }
 
-    pub fn jump(&mut self, block: Block, pc: &mut usize) -> ResultIgnoringOk {
-        *pc = block.start_pc;
+    pub fn jump(&mut self, start_pc: StartPc, pc: &mut usize) -> ResultIgnoringOk {
+        *pc = start_pc;
         Ok(())
     }
 
-    pub fn jumpiftrue(&mut self, block: Block, pc: &mut usize) -> Result<bool> {
+    pub fn jumpiftrue(&mut self, block: StartPc, pc: &mut usize) -> Result<bool> {
         // true
         let val = if self.__pop()? != Value::Integer(0) {
             self.jump(block, pc)?;

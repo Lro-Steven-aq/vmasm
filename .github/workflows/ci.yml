@@ -23,10 +23,15 @@ jobs:
       - name: Install Python Runtime
         uses: actions/setup-python@v5
         with:
-          python-version: '3.14.4' # 我电脑上的Python版本
-        
+          python-version: '3.14'
+
+      - name: Install Xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+
       - name: Build Rust
-        run: cargo build --release
+        run: cargo build
 
       - name: Install cargo-about
         run: cargo install cargo-about
@@ -35,5 +40,5 @@ jobs:
         run: python ./scripts/run_tests.py
 
       - name: Tests Licenses
-        run: python ./scripts/generate_THIRD_PARTY_LICENSE
+        run: python ./scripts/generate_THIRD_PARTY_LICENSE.py
 

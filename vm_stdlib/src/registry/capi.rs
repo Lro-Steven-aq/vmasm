@@ -7,7 +7,6 @@
 use std::ffi::{CStr, c_char};
 
 use vm_core::{
-    control::Block,
     memory::Memory,
     value::Value,
 };
@@ -319,13 +318,12 @@ pub(super) unsafe extern "C" fn api_new_object(
 pub(super) unsafe extern "C" fn api_jump(
     memory: *mut Memory,
     start_pc: usize,
-    end_pc: usize,
     pc: *mut usize,
 ) -> i32 {
     if memory.is_null() || pc.is_null() {
         return 1;
     }
-    let block = Block { start_pc, end_pc };
+    let block = start_pc;
     match unsafe { &mut *memory }.jump(block, unsafe { &mut *pc }) {
         Ok(()) => 0,
         Err(_) => 2,
@@ -335,14 +333,13 @@ pub(super) unsafe extern "C" fn api_jump(
 pub(super) unsafe extern "C" fn api_jumpiftrue(
     memory: *mut Memory,
     start_pc: usize,
-    end_pc: usize,
     pc: *mut usize,
     jumped: *mut u8,
 ) -> i32 {
     if memory.is_null() || pc.is_null() || jumped.is_null() {
         return 1;
     }
-    let block = Block { start_pc, end_pc };
+    let block = start_pc;
     match unsafe { &mut *memory }.jumpiftrue(block, unsafe { &mut *pc }) {
         Ok(value) => {
             unsafe {
@@ -419,9 +416,9 @@ pub struct VmApi {
         unsafe extern "C" fn(*mut Memory, *const c_char, *const *const c_char, usize) -> i32,
 
     pub jump:
-        unsafe extern "C" fn(*mut Memory, usize, usize, *mut usize) -> i32,
+        unsafe extern "C" fn(*mut Memory, usize, *mut usize) -> i32,
     pub jumpiftrue:
-        unsafe extern "C" fn(*mut Memory, usize, usize, *mut usize, *mut u8) -> i32,
+        unsafe extern "C" fn(*mut Memory, usize, *mut usize, *mut u8) -> i32,
 
     pub stack_len: unsafe extern "C" fn(*const Memory) -> usize,
     pub heap_len: unsafe extern "C" fn(*const Memory) -> usize,

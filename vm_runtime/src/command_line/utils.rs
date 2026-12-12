@@ -43,6 +43,7 @@ pub(super) fn __interact() -> ResultIgnoringOk {
         let instr = parse(&line)?;
         program.set_instructions(instr);
         program.execute()?;
+        println!("{:?}", program.current_memory());
         program.reset_pc();
     }
 }

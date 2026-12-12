@@ -1,7 +1,6 @@
 use log::error;
 
 use vm_core::{
-    control::Block,
     error::{Result, VirtualMachineError},
     instruction::Instruction,
     value,
@@ -145,10 +144,7 @@ fn parse_jump(mut e: Vec<&str>, current_pc: usize, conditional: bool) -> Result<
     };
 
     let block = match target_pc {
-        Some(pc) => Block {
-            start_pc: pc,
-            end_pc: pc, // end_pc 不参与跳转
-        },
+        Some(pc) => pc,
         None => {
             error!("Invalid Jump Target: {target}");
             return Err(VirtualMachineError::RuntimeError(

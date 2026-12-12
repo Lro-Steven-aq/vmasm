@@ -1,5 +1,8 @@
+//! Provide `compile` function.  
+//!
+mod constant_pool;
+mod instr;
 use log::error;
-/// Provide `compile` function.  
 use vm_core::error::{Result, VirtualMachineError};
 
 use crate::parse;
@@ -15,7 +18,7 @@ pub fn compile(source_code: String) -> Result<Vec<u8>> {
             return Err(VirtualMachineError::RuntimeError(format!(
                 "compile error! {e}"
             )));
-        },
+        }
     };
     return Ok(buffer);
 }
