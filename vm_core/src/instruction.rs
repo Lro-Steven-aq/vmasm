@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{control::StartPc, value};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Instruction {
     NONE,
 

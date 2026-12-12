@@ -5,13 +5,16 @@
 //! 2. debug  
 //! 3. run/exec/interpret  
 //! 4. compile  
-//! manually check and parse the commandline in this version.  
+//! 
+//! Manually check and parse the commandline in this version.  
+//! 
 //! I will refactor it with `clap` library in version `1.11.0`  
 
 mod utils;
 use std::fs;
 
 use clap::Parser;
+use vm_compiler::parse;
 
 use crate::error::ResultIgnoringOk;
 
@@ -80,7 +83,8 @@ fn compile(source_file: String, output_file: Option<String>) -> ResultIgnoringOk
     };
 
     let source_code = fs::read_to_string(source_file)?;
-    let bytecode = vm_compiler::compiler::compile(source_code)?;
+    let instructions = parse(&source_code)?;
+    let bytecode = vm_compiler::compile(instructions)?;
     fs::write(output_file, bytecode)?;
     Ok(())
 }

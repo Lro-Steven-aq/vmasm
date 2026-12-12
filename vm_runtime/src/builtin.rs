@@ -5,7 +5,6 @@ use serde::{Deserialize, Serialize};
 use vm_compiler::parse;
 use vm_core::{
     error::{ResultIgnoringOk, VirtualMachineError},
-    instruction::Instruction,
     memory::Memory,
 };
 
@@ -118,7 +117,7 @@ impl Function {
         let source_path = format!("lib/{}.vmasm", self.name);
 
         let instructions = if let Ok(bytes) = fs::read(&ir_path) {
-            match postcard::from_bytes::<Vec<Instruction>>(&bytes) {
+            match vm_compiler::load(&bytes) {
                 Ok(v) => Some(v),
                 Err(e) => {
                     warn!("Invalid function IR `{ir_path}`: {e}");

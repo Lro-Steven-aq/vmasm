@@ -1,10 +1,8 @@
 use std::{collections::HashMap, fs};
 
-use log::debug;
+use log::{debug, error};
 use vm_core::{
-    error::{BinaryProgramLoadError, Result, ResultIgnoringOk},
-    instruction::Instruction,
-    memory::Memory,
+    error::{BinaryProgramLoadError, Result, ResultIgnoringOk}, instruction::Instruction, memory::Memory,
 };
 
 use crate::builtin::{Function, from_string_to_function};
@@ -57,8 +55,7 @@ impl Program {
 
     /// ## Returns: Is End Of Instructions?
     /// (private implementation)
-    fn __step(&mut self) -> Result<bool> {
-        let instruction = self.fetch();
+    fn __step(&mut self, instruction: &Instruction) -> Result<bool> {
         let mut jumped = false;
         match &instruction {
             Instruction::ADD() => self.memory.add()?,
@@ -69,11 +66,11 @@ impl Program {
             Instruction::SWAP() => self.memory.swap()?,
             Instruction::CMP() => self.memory.cmp()?,
             Instruction::JUMP(block) => {
-                self.memory.jump(block.clone(), &mut self.pc)?;
+                self.memory.jump(*block, &mut self.pc)?;
                 jumped = true;
             }
             Instruction::JUMPIFTRUE(block) => {
-                jumped = self.memory.jumpiftrue(block.clone(), &mut self.pc)?
+                jumped = self.memory.jumpiftrue(*block, &mut self.pc)?
             }
             Instruction::MINUS() => self.memory.minus()?,
             Instruction::MULTIPLE() => self.memory.multiply()?,
@@ -91,7 +88,7 @@ impl Program {
             Instruction::NEW(type_name, args) => self.memory.new_object(type_name, args)?,
             Instruction::COMMENT() => { /*ignored */ }
         }
-        self.debug(&instruction);
+        self.debug(instruction);
 
         self.update_pc(jumped);
 
@@ -105,7 +102,7 @@ impl Program {
     /// runs all of the `instructions`
     pub fn execute(&mut self) -> ResultIgnoringOk {
         loop {
-            let is_eoi = self.__step()?;
+            let is_eoi = self.__step(&self.fetch())?;
             if is_eoi {
                 break Ok(());
             }
@@ -119,32 +116,51 @@ impl Program {
     }
 
     pub fn step(&mut self) -> ResultIgnoringOk {
-        self.__step()?;
+        self.__step(&self.fetch())?;
         Ok(())
     }
 
-    /// also: save the compiled code.
-    /// In Version 1.11.0, it hasn't have any compatibility!
-    /// it means that neo-build vm_runtime have no ability to run the binary code(even it can run in previous version).
-    /// But we can make sure the source(*.vmasm) is compatible.
-    /// For example, you write VMASM in the version 1.9, you can compile it and run it again in the latest version! 
+    /// also: save the compiled code.  
+    /// In Version 1.11.0, it hasn't have any compatibility!  
+    /// it means that neo-build vm_runtime have no ability to run the binary code(even it can run in previous version).  
+    /// But we can make sure the source(*.vmasm) is compatible.  
+    /// For example, you write VMASM in the version 1.9, you can compile it and run it again in the latest version!   
     pub fn save_ir_to_disk(
         &self,
         file_name: &str,
     ) -> std::result::Result<(), BinaryProgramLoadError> {
-        let bytes = postcard::to_stdvec(&self.source)?;
-        fs::write(file_name, bytes)?;
+        let bytes = match vm_compiler::compile(self.source.clone()) {
+            Ok(bytes) => {
+                bytes
+            },
+            Err(e) => {
+                error!("compilation error: {e}!!");
+                panic!();
+            },
+        };
+        match fs::write(file_name, bytes) {
+            Ok(_) => {},
+            Err(e) => {
+                return Err(BinaryProgramLoadError::AccessToWrite(e));
+            },
+        }
         Ok(())
     }
 
-    /// also: load from the disk as Instructions (Vec\<Instruction\>)
-    /// In Version 1.11.0, it hasn't have any compatibility!
-    /// it means that neo-build vm_runtime have no ability to run the binary code(even it can run in previous version).
-    /// But we can make sure the source(*.vmasm) is compatible.
-    /// For example, you write VMASM in the version 1.9, you can compile it and run it again in the latest version! 
+    /// also: load from the disk as Instructions (Vec\<Instruction\>)  
+    /// In Version 1.11.0, it hasn't have any compatibility!  
+    /// it means that neo-build vm_runtime have no ability to run the binary code(even it can run in previous version).  
+    /// But we can make sure the source(*.vmasm) is compatible.  
+    /// For example, you write VMASM in the version 1.9, you can compile it and run it again in the latest version!   
     pub fn load_from_disk(path: &str) -> std::result::Result<Self, BinaryProgramLoadError> {
         let bytes = fs::read(path)?;
-        let instructions = postcard::from_bytes::<Vec<Instruction>>(&bytes)?;
+        let instructions = match vm_compiler::load(&bytes) {
+            Ok(instructions) => instructions,
+            Err(e) => {
+                error!("Error: {e}");
+                panic!();
+            },
+        };
         let program = Program::new(instructions);
         Ok(program)
     }
@@ -229,5 +245,9 @@ impl Program {
 
     pub fn instructions_length(&self) -> usize {
         self.source.len()
+    }
+
+    pub fn get_instructions(&self) -> Vec<Instruction> {
+        self.source.clone()
     }
 }

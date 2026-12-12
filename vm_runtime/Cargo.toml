@@ -8,7 +8,6 @@ edition = "2024"
 dyn-clone.workspace = true
 env_logger.workspace = true
 log.workspace = true
-postcard.workspace = true
 serde.workspace = true
 thiserror.workspace = true
 typetag.workspace = true

@@ -23,7 +23,7 @@ use vm_core::{
 /// [..., <other_data>] | {..., 20: Object(String {content: "Hello"})}
 /// If you wanna change the original `Object` value, please use `memory` and the return value `(_, index)` 
 /// directly sync the heap outside. 
-/// ```rust,ignored
+/// ```ignore
 /// let (mut val, index) = get_value_as::<vm_core::types::string::String>(memory);
 /// // do some operation to `val`.
 /// memory.heap.insert(index, val); // sync it manually.
@@ -64,7 +64,7 @@ pub(crate) fn get_value_as<T: Object + Clone + Default>(memory: &mut Memory) -> 
 /// then, after executing the util function, it turns to: 
 /// [..., <other_data>] | {..., 20: Object(String {content: "Hello"})}
 /// especially if you wanna change it, not only READ it, but also WRITE it
-/// ```rust,ignored
+/// ```ignore
 /// let (mut val, index) = get_value_as::<vm_core::types::string::String>(memory);
 /// // do some operation to `val`.
 /// // automatically sync the `val`, because it's not a copied, it is a reference!

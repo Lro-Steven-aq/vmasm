@@ -61,7 +61,7 @@ pub type ResultIgnoringOk = Result<()>;
 #[derive(Debug, Error)]
 pub enum BinaryProgramLoadError {
     #[error("Maybe file type not satisified: {0}")]
-    FileTypeLoad(#[from] postcard::Error),
+    FileTypeLoad(Box<dyn std::error::Error>),
 
     #[error("Error to write to file: {0}")]
     AccessToWrite(#[from] std::io::Error),

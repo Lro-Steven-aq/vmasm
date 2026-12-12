@@ -24,9 +24,11 @@
 use vm_core::{
     error::{Result, VirtualMachineError},
     instruction::Instruction,
+    value,
 };
 
 use super::constant_pool::*;
+use super::decode::*;
 
 /// To mark a file as binary ir file.
 pub(super) const FILE_MARKER: [u8; 5] = [0x56, 0x4d, 0x41, 0x53, 0x4d];
@@ -115,9 +117,114 @@ pub(super) fn instructions_to_bytes(instructions: Vec<Instruction>) -> Result<Ve
     Ok(result)
 }
 
-pub(super) fn instructions_from_bytes(bytes: &[u8]) -> Vec<Instruction> {
-    // TODO.
-    unimplemented!()
+pub(super) fn instructions_from_bytes(bytes: &[u8]) -> Result<Vec<Instruction>> {
+    let header_len = FILE_MARKER.len() + 1;
+    if bytes.len() < header_len {
+        return Err(decode_error("file is shorter than the header"));
+    }
+    if bytes[..FILE_MARKER.len()] != FILE_MARKER {
+        return Err(decode_error("missing VMASM file marker"));
+    }
+    if bytes[FILE_MARKER.len()] != VERSION {
+        return Err(decode_error(format!(
+            "unsupported IR version {}, expected {}",
+            bytes[FILE_MARKER.len()],
+            VERSION
+        )));
+    }
+
+    let pool_len = read_u32(bytes, header_len)? as usize;
+    let pool_start = header_len + 4;
+    let pool_end = pool_start
+        .checked_add(pool_len)
+        .ok_or_else(|| decode_error("constant pool length overflow"))?;
+    if pool_end > bytes.len() {
+        return Err(decode_error("constant pool exceeds file size"));
+    }
+
+    let code_len = read_u32(bytes, pool_end)? as usize;
+    let code_start = pool_end
+        .checked_add(4)
+        .ok_or_else(|| decode_error("code area offset overflow"))?;
+    let code_end = code_start
+        .checked_add(code_len)
+        .ok_or_else(|| decode_error("code area length overflow"))?;
+    if code_end > bytes.len() {
+        return Err(decode_error("code area exceeds file size"));
+    }
+    if code_end != bytes.len() {
+        return Err(decode_error("trailing bytes after code area"));
+    }
+
+    // Constant offsets are absolute within the pool, including its 4-byte header.
+    let constants = &bytes[header_len..pool_end];
+    let mut code = Reader::new(&bytes[code_start..code_end]);
+    let mut instructions = Vec::new();
+
+    while code.remaining() > 0 {
+        let opcode = code.u8()?;
+        let instruction = match opcode {
+            NONE => Instruction::NONE,
+            COPY => Instruction::COPY(),
+            CLEAR => Instruction::CLEAR(),
+            REMOVE => Instruction::REMOVE(),
+            PUSH => {
+                let index = code.u32()? as usize;
+                Instruction::PUSH(value_from_constant(read_constant(constants, index)?)?)
+            }
+            SWAP => Instruction::SWAP(),
+            ADD => Instruction::ADD(),
+            MINUS => Instruction::MINUS(),
+            MULTIPLY => Instruction::MULTIPLE(),
+            DIVIDE => Instruction::DIVIDE(),
+            CMP => Instruction::CMP(),
+            JUMP => {
+                let index = code.u32()? as usize;
+                Instruction::JUMP(read_pointer_constant(constants, index)?)
+            }
+            JUMPIFTRUE => {
+                let index = code.u32()? as usize;
+                Instruction::JUMPIFTRUE(read_pointer_constant(constants, index)?)
+            }
+            CALL => {
+                let index = code.u32()? as usize;
+                Instruction::CALL(read_string_constant(constants, index)?)
+            }
+            EXIT => Instruction::EXIT(),
+            STORE => {
+                let index = code.u32()? as usize;
+                Instruction::STORE(read_pointer_constant(constants, index)?)
+            }
+            LOAD => {
+                let index = code.u32()? as usize;
+                Instruction::LOAD(read_pointer_constant(constants, index)?)
+            }
+            STOREI => Instruction::STOREI(),
+            LOADI => Instruction::LOADI(),
+            NEW => {
+                let type_index = code.u32()? as usize;
+                let args_index = code.u32()? as usize;
+                Instruction::NEW(
+                    read_string_constant(constants, type_index)?,
+                    read_optional_args(constants, args_index)?,
+                )
+            }
+            COMMENT => Instruction::COMMENT(),
+            unknown => {
+                return Err(VirtualMachineError::UnknownInstruction(format!(
+                    "opcode {unknown}"
+                )));
+            }
+        };
+        instructions.push(instruction);
+    }
+
+    Ok(instructions)
+}
+
+
+pub(super) fn decode_error(message: impl Into<String>) -> VirtualMachineError {
+    VirtualMachineError::RuntimeError(format!("Invalid IR: {}", message.into()))
 }
 
 fn encode_instructions(
@@ -242,5 +349,43 @@ mod test {
         let bytes = instructions_to_bytes(vec![instruction]).unwrap();
         fs::write("./test", bytes).unwrap();
         fs::remove_file("./test").unwrap();
+    }
+
+    #[test]
+    fn round_trip() {
+        let instructions = vec![
+            Instruction::PUSH(Value::Integer(89)),
+            Instruction::PUSH(Value::Float(1.5)),
+            Instruction::PUSH(Value::Character(b'H')),
+            Instruction::PUSH(Value::Pointer(42)),
+            Instruction::COPY(),
+            Instruction::CLEAR(),
+            Instruction::REMOVE(),
+            Instruction::SWAP(),
+            Instruction::ADD(),
+            Instruction::MINUS(),
+            Instruction::MULTIPLE(),
+            Instruction::DIVIDE(),
+            Instruction::CMP(),
+            Instruction::JUMP(7),
+            Instruction::JUMPIFTRUE(8),
+            Instruction::CALL("print".to_string()),
+            Instruction::EXIT(),
+            Instruction::STORE(3),
+            Instruction::LOAD(4),
+            Instruction::STOREI(),
+            Instruction::LOADI(),
+            Instruction::NEW(
+                "string".to_string(),
+                Some(vec!["hello".to_string(), "world".to_string()]),
+            ),
+            Instruction::NEW("string".to_string(), None),
+            Instruction::NONE,
+            Instruction::COMMENT(),
+        ];
+
+        let bytes = instructions_to_bytes(instructions.clone()).unwrap();
+        let decoded = instructions_from_bytes(&bytes).unwrap();
+        assert_eq!(decoded, instructions);
     }
 }

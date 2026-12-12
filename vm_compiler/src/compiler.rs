@@ -2,23 +2,16 @@
 //!
 mod constant_pool;
 mod instr;
-use log::error;
-use vm_core::error::{Result, VirtualMachineError};
+mod decode;
 
-use crate::parse;
+use vm_core::{error::Result, instruction::Instruction};
 
 /// compile it!  
 /// I will refactor it using manually compilation to IR Bytecode
-pub fn compile(source_code: String) -> Result<Vec<u8>> {
-    let instructions = parse(&source_code)?;
-    let buffer = match postcard::to_stdvec(&instructions) {
-        Ok(w) => w,
-        Err(e) => {
-            error!("ERROR, {e}");
-            return Err(VirtualMachineError::RuntimeError(format!(
-                "compile error! {e}"
-            )));
-        }
-    };
-    return Ok(buffer);
+pub fn compile(instructions: Vec<Instruction>) -> Result<Vec<u8>> {
+    instr::instructions_to_bytes(instructions)
+}
+
+pub fn load(bytes: &[u8]) -> Result<Vec<Instruction>> {
+    instr::instructions_from_bytes(bytes)
 }

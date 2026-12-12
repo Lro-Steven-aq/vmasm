@@ -11,4 +11,3 @@ log.workspace = true
 serde.workspace = true
 thiserror.workspace = true
 typetag.workspace = true
-postcard.workspace = true

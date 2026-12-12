@@ -7,4 +7,3 @@ edition = "2024"
 [dependencies]
 log.workspace = true
 vm_core.workspace = true
-postcard.workspace = true

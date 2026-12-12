@@ -1,7 +1,7 @@
 //! The Stdlib for this VM
 //! I use `distributed design`.
 //! You can use :
-//! ```rust,ignored
+//! ```ignore
 //! use crate::registry::STDLIB_REGISTRY;
 //! use crate::registry::{FunctionTable, register};
 //! 

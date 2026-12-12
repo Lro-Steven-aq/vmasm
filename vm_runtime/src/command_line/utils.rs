@@ -3,7 +3,7 @@
 use std::io::{BufRead, stdin};
 
 use vm_compiler::parse;
-use vm_core::{error::ResultIgnoringOk, instruction::Instruction};
+use vm_core::error::ResultIgnoringOk;
 
 use crate::program::Program;
 
@@ -11,21 +11,18 @@ use crate::program::Program;
 /// check: can i use it as a character stream(or simply, string),  
 /// Or it's binary file?  
 pub(super) fn is_binary(buffer: &[u8]) -> bool {
-    match content_inspector::inspect(buffer) {
-        content_inspector::ContentType::BINARY => true,
-        _ => false
-    }
+    matches!(content_inspector::inspect(buffer), content_inspector::ContentType::BINARY)
 }
 
 pub(super) fn run_as_bytecode(buffer: &[u8]) -> ResultIgnoringOk {
-    let instructions = postcard::from_bytes::<Vec<Instruction>>(buffer).expect("Error: Unknown binary file!");
+    let instructions = vm_compiler::load(buffer).expect("Error: Unknown binary file!");
     let mut program = Program::new(instructions);
     program.execute()?;
     Ok(())
 }
 
 pub(super) fn debug_as_bytecode(buffer: &[u8]) -> ResultIgnoringOk {
-    let instructions = postcard::from_bytes::<Vec<Instruction>>(buffer).expect("Error: Unknown binary file!");
+    let instructions = vm_compiler::load(buffer).expect("Error: Unknown binary file!");
     let mut program = Program::new(instructions);
     while program.current_pc() <= program.instructions_length() {
         program.step()?;
