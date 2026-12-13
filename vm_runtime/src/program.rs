@@ -115,9 +115,8 @@ impl Program {
         }
     }
 
-    pub fn step(&mut self) -> ResultIgnoringOk {
-        self.__step(&self.fetch())?;
-        Ok(())
+    pub fn step(&mut self) -> Result<bool> {
+        self.__step(&self.fetch())
     }
 
     /// also: save the compiled code.  

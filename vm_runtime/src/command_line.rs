@@ -44,7 +44,7 @@ enum Command {
         // #[arg(short, long)]
         file: String,
 
-        // #[arg(short, long)]
+        #[arg(short, long)]
         output: Option<String>
     },
 

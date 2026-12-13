@@ -1,4 +1,5 @@
 target/
+!target/doc/
 examples/*.ir
 tests/*.ir
 tests/errors/*.ir

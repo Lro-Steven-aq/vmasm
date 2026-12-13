@@ -24,10 +24,8 @@ pub(super) fn run_as_bytecode(buffer: &[u8]) -> ResultIgnoringOk {
 pub(super) fn debug_as_bytecode(buffer: &[u8]) -> ResultIgnoringOk {
     let instructions = vm_compiler::load(buffer).expect("Error: Unknown binary file!");
     let mut program = Program::new(instructions);
-    while program.current_pc() <= program.instructions_length() {
-        program.step()?;
-        println!("Memory: {:?}", program.current_memory());
-    }
+    program.set_debug(true);
+    program.execute()?;
     Ok(())
 }
 
