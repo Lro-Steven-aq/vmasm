@@ -1,0 +1,7 @@
+# Note: 
+# In fact, 1.98.x (or upper) is okay.
+# If you don't want to download this version, 
+# you can delete this file.
+[toolchain]
+channel = "1.98.1"
+profile = "default"

@@ -31,7 +31,10 @@ jobs:
           xmake-version: latest
 
       - name: Build Rust
-        run: cargo build
+        run: cargo build --workspace
+
+      - name: Unit Tests
+        run: cargo test --workspace
 
       - name: Run Tests
         run: python ./scripts/run_tests.py

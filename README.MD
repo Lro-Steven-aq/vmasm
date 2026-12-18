@@ -6,8 +6,13 @@ It's a Virtual Machine & asm-like IR.
 
 you can write source file(`.vmasm`) and compile it as binary IR code file(`.ir`), then run it!
 
-## Getting Start
+## Toolchain
+If you wanna use this project, you are suggested installing `rust` toolchain.<br/>
+If you do not want to download and install the version 1.98.1,
+and you are SURE the compilation can pass, you can remove file:`rust-toolchain.toml`.<br/>
+Because it's prepared for the developers, NOT users.
 
+## Getting Start
 You can see what instructions it support(`file:instruction.rs`) and functions.<br/>
 Each instance of program can be regarded as a `function`.<br/>
 Run tests:
@@ -54,8 +59,9 @@ If you wanna see document comments, go to target/doc
 
 ## TODO
 
-- []  Security Of Function Check.
-- []  More Documents.
+- [ ]  Debugger of vmasm.
+- [ ]  Security of function check and optimization.
+- [ ]  More documents.
 
 ## Crates
 
@@ -66,8 +72,18 @@ If you wanna see document comments, go to target/doc
 5. `vm_debugger`: hasn't finished, the offical debugger, depending on public apis of the crates above.
    Note: vm_api is the C Api layer(a single header file), not a Rust crate.
    Note: vm_native_lib_test is a simple xmake project to tests the capbility to load C Lib, as a result, it's not a Rust crate.
-
+## Rustdoc
+To generate rustdoc, please run:
+```shell
+ $ cargo doc --workspace --no-deps
+```
+then, it will generate the whole docs in target/doc
 ## License
 
 We use MIT License, you can use it for free.<br/>
+To Generate THIRD_PARTY_LICENSE.HTML, please run:
+```shell
+ $ python3 scripts/generate_THIRD_PARTY_LICENSE.py
+```
+it depends on the stdand library only.<br/>
 Note: We will NOT take any responsibility the unexpected result.
