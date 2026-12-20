@@ -10,19 +10,22 @@ copy
 
 push c+
 cmp 
-jnz +6
+jnz +8
 # if char = "+"
+remove
 add
 call print 
+call newline
 exit 
 # else if char = "-" OR others
 push c-
 cmp
-jnz +5
+jnz +6
 # if char = "-"
 swap 
 sub
 call print
+call newline
 exit 
 # others.
 new string Unknown/Unsupported Operation.
