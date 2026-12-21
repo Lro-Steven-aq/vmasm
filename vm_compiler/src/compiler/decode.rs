@@ -147,6 +147,8 @@ impl<'a> Reader<'a> {
         Ok(i32::from_le_bytes(self.take(4)?.try_into().unwrap()))
     }
 
+    #[doc = "if you mix `usize` and `u32`, it will occur an error. \
+    if you use push_u32 to push the value(usize), you must use `.u32()? as usize`"]
     pub(super) fn usize(&mut self) -> Result<usize> {
         let size = std::mem::size_of::<usize>();
         let bytes = self.take(size)?;

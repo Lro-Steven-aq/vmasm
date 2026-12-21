@@ -73,6 +73,8 @@ gen_consts!(
     LOADI = 18,
     NEW = 19,
     COMMENT = 20,
+    FREE = 21,
+    FREEI = 22,
 );
 
 /// Write a `usize` as a little-endian `u32`, returning an error on overflow.
@@ -118,6 +120,7 @@ pub(super) fn instructions_to_bytes(instructions: Vec<Instruction>) -> Result<Ve
 }
 
 pub(super) fn instructions_from_bytes(bytes: &[u8]) -> Result<Vec<Instruction>> {
+    /// check the header/marker of the file
     let header_len = FILE_MARKER.len() + 1;
     if bytes.len() < header_len {
         return Err(decode_error("file is shorter than the header"));
@@ -133,6 +136,7 @@ pub(super) fn instructions_from_bytes(bytes: &[u8]) -> Result<Vec<Instruction>> 
         )));
     }
 
+    /// process constant_pool here.
     let pool_len = read_u32(bytes, header_len)? as usize;
     let pool_start = header_len + 4;
     let pool_end = pool_start
@@ -163,59 +167,7 @@ pub(super) fn instructions_from_bytes(bytes: &[u8]) -> Result<Vec<Instruction>> 
 
     while code.remaining() > 0 {
         let opcode = code.u8()?;
-        let instruction = match opcode {
-            NONE => Instruction::NONE,
-            COPY => Instruction::COPY(),
-            CLEAR => Instruction::CLEAR(),
-            REMOVE => Instruction::REMOVE(),
-            PUSH => {
-                let index = code.u32()? as usize;
-                Instruction::PUSH(value_from_constant(read_constant(constants, index)?)?)
-            }
-            SWAP => Instruction::SWAP(),
-            ADD => Instruction::ADD(),
-            MINUS => Instruction::MINUS(),
-            MULTIPLY => Instruction::MULTIPLE(),
-            DIVIDE => Instruction::DIVIDE(),
-            CMP => Instruction::CMP(),
-            JUMP => {
-                let index = code.u32()? as usize;
-                Instruction::JUMP(read_pointer_constant(constants, index)?)
-            }
-            JUMPIFTRUE => {
-                let index = code.u32()? as usize;
-                Instruction::JUMPIFTRUE(read_pointer_constant(constants, index)?)
-            }
-            CALL => {
-                let index = code.u32()? as usize;
-                Instruction::CALL(read_string_constant(constants, index)?)
-            }
-            EXIT => Instruction::EXIT(),
-            STORE => {
-                let index = code.u32()? as usize;
-                Instruction::STORE(read_pointer_constant(constants, index)?)
-            }
-            LOAD => {
-                let index = code.u32()? as usize;
-                Instruction::LOAD(read_pointer_constant(constants, index)?)
-            }
-            STOREI => Instruction::STOREI(),
-            LOADI => Instruction::LOADI(),
-            NEW => {
-                let type_index = code.u32()? as usize;
-                let args_index = code.u32()? as usize;
-                Instruction::NEW(
-                    read_string_constant(constants, type_index)?,
-                    read_optional_args(constants, args_index)?,
-                )
-            }
-            COMMENT => Instruction::COMMENT(),
-            unknown => {
-                return Err(VirtualMachineError::UnknownInstruction(format!(
-                    "opcode {unknown}"
-                )));
-            }
-        };
+        let instruction = decode_instruction(opcode, constants, &mut code)?;
         instructions.push(instruction);
     }
 
@@ -315,8 +267,82 @@ fn encode_instructions(
         Instruction::SWAP() => {
             code_area.push(SWAP);
         }
+        Instruction::FREE(index) => {
+            let index = push_pointer_to_constants_pool(constants_pool, index);
+            code_area.push(FREE);
+            push_u32(code_area, index);
+        }
+        Instruction::FREEI() => {
+            code_area.push(FREEI);
+        }
     }
     Ok(())
+}
+
+fn decode_instruction<'a>(
+    opcode: u8, 
+    constants: &[u8], 
+    code: &mut Reader<'a>
+) -> Result<Instruction> {
+    let instruction = match opcode {
+        NONE => Instruction::NONE,
+        COPY => Instruction::COPY(),
+        CLEAR => Instruction::CLEAR(),
+        REMOVE => Instruction::REMOVE(),
+        PUSH => {
+            let index = code.u32()? as usize;
+            Instruction::PUSH(value_from_constant(read_constant(constants, index)?)?)
+        }
+        SWAP => Instruction::SWAP(),
+        ADD => Instruction::ADD(),
+        MINUS => Instruction::MINUS(),
+        MULTIPLY => Instruction::MULTIPLE(),
+        DIVIDE => Instruction::DIVIDE(),
+        CMP => Instruction::CMP(),
+        JUMP => {
+            let index = code.u32()? as usize;
+            Instruction::JUMP(read_pointer_constant(constants, index)?)
+        }
+        JUMPIFTRUE => {
+            let index = code.u32()? as usize;
+            Instruction::JUMPIFTRUE(read_pointer_constant(constants, index)?)
+        }
+        CALL => {
+            let index = code.u32()? as usize;
+            Instruction::CALL(read_string_constant(constants, index)?)
+        }
+        EXIT => Instruction::EXIT(),
+        STORE => {
+            let index = code.u32()? as usize;
+            Instruction::STORE(read_pointer_constant(constants, index)?)
+        }
+        LOAD => {
+            let index = code.u32()? as usize;
+            Instruction::LOAD(read_pointer_constant(constants, index)?)
+        }
+        STOREI => Instruction::STOREI(),
+        LOADI => Instruction::LOADI(),
+        NEW => {
+            let type_index = code.u32()? as usize;
+            let args_index = code.u32()? as usize;
+            Instruction::NEW(
+                read_string_constant(constants, type_index)?,
+                read_optional_args(constants, args_index)?,
+            )
+        }
+        COMMENT => Instruction::COMMENT(),
+        FREE => {
+            let index = code.u32()? as usize;
+            Instruction::FREE(read_pointer_constant(constants, index)?)
+        }
+        FREEI => Instruction::FREEI(),
+        unknown => {
+            return Err(VirtualMachineError::UnknownInstruction(format!(
+                "opcode {unknown}"
+            )));
+        }
+    };
+    Ok(instruction)
 }
 
 #[cfg(test)]
@@ -387,5 +413,20 @@ mod test {
         let bytes = instructions_to_bytes(instructions.clone()).unwrap();
         let decoded = instructions_from_bytes(&bytes).unwrap();
         assert_eq!(decoded, instructions);
+    }
+
+    #[test]
+    fn free_encode_and_decode_test() {
+        let instruction = Instruction::FREE(0);
+        let bytes = instructions_to_bytes(vec![instruction.clone()]).unwrap();
+        let actual_value = instructions_from_bytes(&bytes).unwrap();
+        assert_eq!(actual_value.len(), 1);
+        assert_eq!(actual_value, vec![instruction]);
+        assert!(
+            match actual_value.first() {
+                Some(&Instruction::FREE(0)) => true,
+                _ => false
+            }
+        );
     }
 }

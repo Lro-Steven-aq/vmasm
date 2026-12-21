@@ -40,6 +40,10 @@ pub enum Instruction {
     NEW(String, Option<Vec<String>>),
 
     COMMENT(), // 注释指令
+
+    /// Load from memory.
+    FREE(usize),
+    FREEI(),
 }
 /*
 

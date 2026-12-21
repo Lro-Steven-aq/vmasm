@@ -226,6 +226,7 @@ impl Printable for Value {
                 Some(HeapValue::Object(object)) => object.print(memory),
                 None => {
                     error!("Null Pointer Exception.");
+                    panic!() // do NOT "return 0" in main function
                 }
             },
         }

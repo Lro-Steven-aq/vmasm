@@ -1,9 +1,7 @@
 use log::error;
 
 use vm_core::{
-    error::{Result, VirtualMachineError},
-    instruction::Instruction,
-    value,
+    error::{Result, ValueParseError, VirtualMachineError}, instruction::Instruction, value,
 };
 
 pub fn parse(input: &str) -> Result<Vec<Instruction>> {
@@ -48,8 +46,9 @@ fn parse_one_line(line: &str, current_pc: usize) -> Result<Instruction> {
         "storei" | "store_indirect" => parse_storei(),
         "loadi" | "load_indirect" => parse_loadi(),
         "new" => parse_new(e),
-
         "#" => parse_comment(),
+        "free" => parse_free(&e),
+        "freei" => parse_freei(),
 
         _ => unknown_instruction(command),
     }?;
@@ -251,6 +250,24 @@ fn parse_new(mut e: Vec<&str>) -> Result<Instruction> {
 /// Only Returns a `Result<_>`, following the return_type with others.
 fn parse_comment() -> Result<Instruction> {
     Ok(Instruction::COMMENT())
+}
+
+fn parse_freei() -> Result<Instruction> {
+    Ok(Instruction::FREEI())
+}
+
+fn parse_free(e: &Vec<&str>) -> Result<Instruction> {
+    if let Some(index) = e.first() {
+        let index = match index.parse() {
+            Ok(v) => v,
+            Err(e) => return Err(VirtualMachineError::ParseValue(
+                ValueParseError::InvalidInteger(format!("Find: {index}, error: {e}"))
+            )),
+        };
+        Ok(Instruction::FREE(index))
+    } else {
+        Err(VirtualMachineError::RuntimeError("Missing args".to_string()))
+    }
 }
 
 fn unknown_instruction(command: &str) -> Result<Instruction> {

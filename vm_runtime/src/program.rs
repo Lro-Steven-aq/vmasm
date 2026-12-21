@@ -87,6 +87,8 @@ impl Program {
             Instruction::LOADI() => self.memory.loadi()?,
             Instruction::NEW(type_name, args) => self.memory.new_object(type_name, args)?,
             Instruction::COMMENT() => { /*ignored */ }
+            Instruction::FREE(index) => self.memory.free(*index)?,
+            Instruction::FREEI() => self.memory.freei()?,
         }
         self.debug(instruction);
 

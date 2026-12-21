@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use log::warn;
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -204,6 +205,35 @@ impl Memory {
         }
         Ok(())
     }
+
+    /// Use given index, and free it.
+    pub fn free(&mut self, index: usize) -> ResultIgnoringOk {
+        match self.heap.remove(&index) {
+            Some(_) => {},
+            None => {
+                warn!("Try to free empty slot of heap memory");
+            },
+        }
+        Ok(())
+    }
+
+    /// Just like `storei`/`loadi`, 
+    /// it free the memory indirectly.
+    pub fn freei(&mut self) -> ResultIgnoringOk {
+        let value = self.pop()?;
+        let index = match value {
+            Value::Integer(int) => int as usize,
+            Value::Pointer(ptr) => ptr,
+            typ => return Err(VirtualMachineError::TypeNotMatch { 
+                expected: "Value::Integer".to_string(), 
+                found: format!("{typ}") 
+            })
+        };
+        self.free(index)
+    }
+}
+
+impl Memory {
 
     fn next_heap_index(&self) -> usize {
         let mut index = 0;

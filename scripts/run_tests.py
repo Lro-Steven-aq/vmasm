@@ -57,10 +57,15 @@ NATIVE_TESTS = [
 
 NATIVE_MISSING_TEST = "vm_native_lib_test/tests/native_missing.vmasm"
 
+FREE_TESTS = [
+    # SOURCE                                EXPECTED                        IS_IT_ERROR_TEST
+    ("tests/14_free_heap_memory_test.vmasm", "Hello, World!Hello, World!0", False),
+    ("tests/15_free_indirectly_heap_memory.vmasm", "", True),
+]
 
 def build() -> bool:
     result = subprocess.run(
-        ["cargo", "build", "--quiet", "-p", "vm_runtime"],
+        ["cargo", "build", "--quiet", "--package", "vm_runtime"],
         cwd=WORKSPACE,
         capture_output=True,
         text=True,
@@ -109,9 +114,9 @@ def run_vm(
     relative_path: str,
     extra_env: dict[str, str] | None = None,
 ) -> subprocess.CompletedProcess:
-    env = os.environ.copy()
+    env = os.environ.copy() # get a writable copy.
     if extra_env is not None:
-        env.update(extra_env)
+        env.update(extra_env) # update particular env option(s)
 
     return subprocess.run(
         [str(VM), "run", str(WORKSPACE / relative_path)],
@@ -121,7 +126,7 @@ def run_vm(
         env=env,
     )
 
-
+# Run the tests normally.
 def check_output(
     relative_path: str,
     expected: str,
@@ -140,7 +145,7 @@ def check_output(
         print(f"  stderr:   {result.stderr.strip()!r}")
     return False
 
-
+# Run error tests.
 def check_error(
     relative_path: str,
     expected: str,
@@ -158,7 +163,7 @@ def check_error(
     print(f"  output: {output.strip()!r}")
     return False
 
-
+# Run external_ir tests.
 def check_external_ir(relative_path: str, expected: str, ir_relative: str) -> bool:
     ir_path = VM_CWD / ir_relative
     if ir_path.exists():
@@ -177,10 +182,8 @@ def check_external_ir(relative_path: str, expected: str, ir_relative: str) -> bo
         print(f"  stderr:   {result.stderr.strip()!r}")
     return False
 
-
+# Run native tests.
 def run_native_tests() -> tuple[int, int]:
-    print("\n== native C loader ==")
-
     library = build_native_library()
     if library is None:
         print("FAIL  native C test library")
@@ -244,7 +247,7 @@ def cleanup_ir() -> None:
 
 
 def main() -> int:
-    if not build():
+    if not build(): # check: is it the latest version? can it pass the build?
         return 1
 
     cleanup_function_ir()
@@ -280,9 +283,23 @@ def main() -> int:
         else:
             failed += 1
 
+    print("== native C loader ==")
     native_passed, native_failed = run_native_tests()
     passed += native_passed
     failed += native_failed
+
+    print("== free tests ==")
+    for path, expected, is_error_test in FREE_TESTS:
+        if is_error_test:
+            if check_error(path, expected):
+                passed += 1
+            else:
+                failed += 1
+        else:
+            if check_output(path, expected):
+                passed += 1
+            else:
+                failed += 1
 
     cleanup_ir()
     print(f"\npassed: {passed}, failed: {failed}")

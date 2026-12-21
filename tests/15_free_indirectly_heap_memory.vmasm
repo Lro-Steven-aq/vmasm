@@ -1,0 +1,5 @@
+new string CW320
+copy
+freei
+# raise a panic when it `call print`
+call print

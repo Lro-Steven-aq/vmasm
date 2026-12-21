@@ -1,0 +1,10 @@
+new string Hello, World!
+copy
+call print
+copy
+copy
+call print_number
+freei
+new string An other string.
+cmp
+call print_number
