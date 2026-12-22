@@ -1,0 +1,9 @@
+push 1
+jump target
+push 99
+target:
+push 3
+add
+call print
+push 10
+call printch

@@ -6,4 +6,6 @@ edition = "2024"
 
 [dependencies]
 log.workspace = true
+regex = "1.13.2"
+lazy_static.workspace = true
 vm_core.workspace = true

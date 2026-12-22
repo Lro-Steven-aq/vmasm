@@ -12,6 +12,7 @@ use crate::program::Program;
 
 type RawFunction = Rc<dyn Fn(&mut Memory) -> ResultIgnoringOk>;
 
+/// The wrapper of the `vmasm function` or `native function`
 #[derive(Clone, Serialize, Deserialize)]
 pub struct FunctionPointer {
     #[serde(skip)]

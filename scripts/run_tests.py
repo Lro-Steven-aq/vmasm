@@ -63,6 +63,12 @@ FREE_TESTS = [
     ("tests/15_free_indirectly_heap_memory.vmasm", "", True),
 ]
 
+LABEL_TESTS = [
+    ("tests/16_label_only.vmasm", "4"),
+    ("tests/17_label_same_line.vmasm", "3"),
+    ("tests/18_label_after_instruction.vmasm", "5"),
+]
+
 def build() -> bool:
     result = subprocess.run(
         ["cargo", "build", "--quiet", "--package", "vm_runtime"],
@@ -300,6 +306,13 @@ def main() -> int:
                 passed += 1
             else:
                 failed += 1
+
+    print("== label tests ==")
+    for path, expected in LABEL_TESTS:
+        if check_output(path, expected):
+            passed += 1
+        else:
+            failed += 1
 
     cleanup_ir()
     print(f"\npassed: {passed}, failed: {failed}")

@@ -1,11 +1,11 @@
 [workspace]
 resolver = "2"
 members = [
-    "vm_core",
-    "vm_compiler",
-    "vm_stdlib",
-    "vm_runtime",
-    "vm_debugger"
+    "crates/vm_core",
+    "crates/vm_compiler",
+    "crates/vm_stdlib",
+    "crates/vm_runtime",
+    "crates/vm_debugger"
 ]
 
 [workspace.dependencies]
@@ -16,11 +16,12 @@ log = "0.4.35"
 serde = { version = "1.0.229", features = ["derive"] }
 thiserror = "2.0.21"
 typetag = "0.2.23"
+lazy_static = "1.5.1"
 
-vm_core = { path = "vm_core" }
-vm_compiler = { path = "vm_compiler" }
-vm_stdlib = { path = "vm_stdlib" }
-vm_runtime = { path = "vm_runtime" }
+vm_core = { path = "crates/vm_core" }
+vm_compiler = { path = "crates/vm_compiler" }
+vm_stdlib = { path = "crates/vm_stdlib" }
+vm_runtime = { path = "crates/vm_runtime" }
 
 [workspace.package]
 version = "1.11.0"

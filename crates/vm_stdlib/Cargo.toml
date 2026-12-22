@@ -5,7 +5,7 @@ license.workspace = true
 edition = "2024"
 
 [dependencies]
-lazy_static = "1.5.1"
+lazy_static.workspace = true
 libloading = "0.9.1"
 chrono = { version = "0.4", features = ["clock"] }
 

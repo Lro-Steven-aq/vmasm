@@ -39,3 +39,13 @@ The error cases live in `tests/errors/`:
 - `01_empty_stack.vmasm` → `EmptyStack`
 - `02_zero_division.vmasm` → `ZeroDivision`
 - `03_heap_out_of_index.vmasm` → `HeapOutOfIndex(999)`
+
+## Free tests
+14th, 15th in tests/
+
+## Label tests
+The label tests live in `tests/`:
+
+- `16_label_only.vmasm` — label on its own line
+- `17_label_same_line.vmasm` — `label: instruction` on the same line
+- `18_label_after_instruction.vmasm` — label after an instruction, with jumps

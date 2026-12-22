@@ -19,7 +19,7 @@ pub struct Memory {
 impl Memory {
     pub fn new() -> Self {
         Self {
-            stack: Vec::new(),
+            stack: Vec::with_capacity(20), // pre-allocate.
             heap: BTreeMap::new(),
         }
     }
