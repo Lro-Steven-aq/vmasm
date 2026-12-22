@@ -26,3 +26,7 @@ vm_runtime = { path = "crates/vm_runtime" }
 [workspace.package]
 version = "1.11.0"
 license = "MIT" # Whole workspace are under `MIT` License. All the files!
+
+[profile.release]
+debug = true
+strip = false

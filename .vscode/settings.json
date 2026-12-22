@@ -1,5 +1,9 @@
 {
     "cSpell.words": [
+        "freei",
+        "loadi",
+        "storei",
         "VMASM"
-    ]
+    ],
+    "rust-analyzer.cargo.targetDir": true,
 }

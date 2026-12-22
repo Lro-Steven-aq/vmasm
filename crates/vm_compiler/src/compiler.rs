@@ -7,7 +7,7 @@ mod decode;
 use vm_core::{error::Result, instruction::Instruction};
 
 /// compile it!  
-/// I will refactor it using manually compilation to IR Bytecode
+/// it has been refactored at commit: 2a5b05e.
 pub fn compile(instructions: Vec<Instruction>) -> Result<Vec<u8>> {
     instr::instructions_to_bytes(instructions)
 }

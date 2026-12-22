@@ -35,13 +35,7 @@ pub(super) const FILE_MARKER: [u8; 5] = [0x56, 0x4d, 0x41, 0x53, 0x4d];
 
 /// The final byte is <VERSION>.
 /// In VM version eq 1.11.0, the VERSION is 1.
-pub(super) const VERSION: u8 = 0x01;
-
-pub(super) const INTEGER: u8 = 0x00;
-pub(super) const CHARACTER: u8 = 0x01;
-pub(super) const POINTER: u8 = 0x02;
-pub(super) const FLOAT: u8 = 0x03;
-pub(super) const STRING: u8 = 0x04;
+pub(super) const VERSION: u8 = 0x02; // Update the IR version, the label-jump is a breaking change
 
 /// Gen the constants for instructions.
 macro_rules! gen_consts {
@@ -51,7 +45,7 @@ macro_rules! gen_consts {
         )*
     };
 }
-gen_consts!(
+gen_consts! {
     NONE = 0,
     COPY = 1,
     CLEAR = 2,
@@ -75,8 +69,16 @@ gen_consts!(
     COMMENT = 20,
     FREE = 21,
     FREEI = 22,
-);
+}
 
+/// Generate the types in the constant_pool.
+gen_consts! {
+    INTEGER = 0x00,
+    CHARACTER = 0x01,
+    POINTER = 0x02,
+    FLOAT = 0x03,
+    STRING = 0x04,
+}
 /// Write a `usize` as a little-endian `u32`, returning an error on overflow.
 fn push_u32(code_area: &mut Vec<u8>, value: usize) -> Result<()> {
     let value = u32::try_from(value).map_err(|_| {
@@ -119,6 +121,7 @@ pub(super) fn instructions_to_bytes(instructions: Vec<Instruction>) -> Result<Ve
     Ok(result)
 }
 
+/// it also should return `RuntimeConstantPool`, avoiding parsing the `&[u8]` again.
 pub(super) fn instructions_from_bytes(bytes: &[u8]) -> Result<Vec<Instruction>> {
     /// check the header/marker of the file
     let header_len = FILE_MARKER.len() + 1;

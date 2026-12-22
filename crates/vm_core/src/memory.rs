@@ -7,20 +7,22 @@ use crate::{
     control::{StartPc}, error::{Result, ResultIgnoringOk, VirtualMachineError}, value::{HeapValue, Value},
 };
 
+type HeapMemory = BTreeMap<usize, HeapValue>;
+type StackMemory = Vec<Value>;
 ///
 /// Memory.0: 栈内存。
 /// Memory.1: 堆内存。
 #[derive(Debug, Serialize, Deserialize, Clone, Default)]
 pub struct Memory {
-    pub stack: Vec<Value>,
-    pub heap: BTreeMap<usize, HeapValue>,
+    pub stack: StackMemory,
+    pub heap: HeapMemory,
 }
 
 impl Memory {
     pub fn new() -> Self {
         Self {
-            stack: Vec::with_capacity(20), // pre-allocate.
-            heap: BTreeMap::new(),
+            stack: StackMemory::with_capacity(20), // pre-allocate.
+            heap: HeapMemory::new(),
         }
     }
 
@@ -193,7 +195,7 @@ impl Memory {
         let args = args.clone().unwrap_or_default();
         match crate::types::deserialize(type_name, args) {
             Ok(object) => {
-                let index = self.next_heap_index();
+                let index = self.allocate();
                 self.heap.insert(index, HeapValue::Object(object));
                 self.stack.push(Value::Pointer(index));
             }
@@ -235,7 +237,7 @@ impl Memory {
 
 impl Memory {
 
-    fn next_heap_index(&self) -> usize {
+    fn allocate(&self) -> usize {
         let mut index = 0;
         while self.heap.contains_key(&index) {
             index += 1;

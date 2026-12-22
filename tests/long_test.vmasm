@@ -1,0 +1,26 @@
+# This is a long test for flame graph, to analyze the vm's time cost.
+
+push 10000
+for:
+    new string Hello,
+    copy
+    copy
+    push cW
+    swap 
+    call std/string/push
+    new string or
+    swap
+    call std/string/concat
+    push p1
+    freei
+    new string ld
+    swap 
+    call std/string/concat
+    push p1
+    freei
+    push 1
+    swap
+    sub
+    copy
+    jnz for
+exit
