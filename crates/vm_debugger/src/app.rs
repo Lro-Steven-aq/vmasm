@@ -19,7 +19,7 @@ impl Debugger {
         cc.egui_ctx.set_visuals(egui::Visuals::light());
         Self {
             code: String::from("Please Write Your VmASM Code Here"),
-            vm: Program::new(Vec::new()),
+            vm: Program::new(Vec::new(), Default::default()),
 
             changed: false,
         }
@@ -101,7 +101,8 @@ impl Debugger {
         if !self.changed {
             return Ok(());
         }
-        self.vm = Program::new(vm_runtime::parser::parse(&self.code)?);
+        let (instructions, constant_pool) = vm_runtime::parser::parse(&self.code)?;
+        self.vm = Program::new(instructions, constant_pool);
         // self.vm.filter_none();
         Ok(())
     }

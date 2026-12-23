@@ -15,15 +15,15 @@ pub(super) fn is_binary(buffer: &[u8]) -> bool {
 }
 
 pub(super) fn run_as_bytecode(buffer: &[u8]) -> ResultIgnoringOk {
-    let instructions = vm_compiler::load(buffer).expect("Error: Unknown binary file!");
-    let mut program = Program::new(instructions);
+    let (instructions, constant_pool) = vm_compiler::load(buffer).expect("Error: Unknown binary file!");
+    let mut program = Program::new(instructions, constant_pool);
     program.execute()?;
     Ok(())
 }
 
 pub(super) fn debug_as_bytecode(buffer: &[u8]) -> ResultIgnoringOk {
-    let instructions = vm_compiler::load(buffer).expect("Error: Unknown binary file!");
-    let mut program = Program::new(instructions);
+    let (instructions, constant_pool) = vm_compiler::load(buffer).expect("Error: Unknown binary file!");
+    let mut program = Program::new(instructions, constant_pool);
     program.set_debug(true);
     program.execute()?;
     Ok(())
@@ -31,12 +31,12 @@ pub(super) fn debug_as_bytecode(buffer: &[u8]) -> ResultIgnoringOk {
 
 pub(super) fn __interact() -> ResultIgnoringOk {
     let mut stdin = stdin().lock();
-    let mut program = Program::new(Vec::new());
+    let mut program = Program::new(Vec::new(), Default::default());
     let mut line = String::default();
     loop {
         stdin.read_line(&mut line)?;
-        let instr = parse(&line)?;
-        program.set_instructions(instr);
+        let (instructions, constant_pool) = parse(&line)?;
+        program.set_instructions(instructions, constant_pool);
         program.execute()?;
         println!("{:?}", program.current_memory());
         program.reset_pc();

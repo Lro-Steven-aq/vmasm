@@ -4,6 +4,9 @@ pub mod instruction;
 pub mod memory;
 pub mod types;
 pub mod value;
+pub mod constant_pool;
+
+pub type Index = u32;
 
 /// Register one heap type for `NEW <type>`.
 ///

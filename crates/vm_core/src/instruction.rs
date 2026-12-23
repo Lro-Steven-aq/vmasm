@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::{control::StartPc, value};
+use crate::Index;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Instruction {
@@ -9,7 +9,7 @@ pub enum Instruction {
     COPY(),
     CLEAR(),
     REMOVE(),
-    PUSH(value::Value),
+    PUSH(Index),
     SWAP(),
 
     //
@@ -22,27 +22,27 @@ pub enum Instruction {
     CMP(),
 
     //
-    JUMP(StartPc),
-    JUMPIFTRUE(StartPc),
-    CALL(String),
+    JUMP(Index),
+    JUMPIFTRUE(Index),
+    CALL(Index),
 
     EXIT(),
 
     /// Heap Memory.
-    STORE(usize),
-    LOAD(usize),
+    STORE(Index),
+    LOAD(Index),
 
     /// Indirect heap access: address comes from the stack.
     STOREI(),
     LOADI(),
 
     /// Create a heap object by type name, push Pointer(addr).
-    NEW(String, Option<Vec<String>>),
+    NEW(Index, Index),
 
     COMMENT(), // 注释指令
 
     /// Load from memory.
-    FREE(usize),
+    FREE(Index),
     FREEI(),
 }
 /*

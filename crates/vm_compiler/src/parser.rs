@@ -6,16 +6,11 @@
 //! use vm_core::instruction::Instruction;
 //! use vm_compiler::parser::parse;
 //! 
-//! let instructions = parse("new string Hello, World").unwrap();
+//! let (instructions, constant_pool) =
+//!     parse("new string Hello, World").unwrap();
 //! assert_eq!(instructions.len(), 1);
-//! assert_eq!(instructions, 
-//!     vec![
-//!         Instruction::NEW(
-//!             "string".to_string(), 
-//!             Some(vec!["Hello,".to_string(), "World".to_string()])
-//!         )
-//!     ]
-//! );
+//! assert_eq!(instructions[0], Instruction::NEW(0, 1));
+//! assert_eq!(constant_pool.len(), 2);
 //! ```
 
 mod utils;
@@ -25,7 +20,9 @@ use std::collections::HashMap;
 use lazy_static::lazy_static;
 use regex::Regex;
 use vm_core::{
-    error::{Result, VirtualMachineError}, instruction::Instruction,
+    error::{Result, VirtualMachineError}, 
+    instruction::Instruction,
+    constant_pool::{ConstantPool}
 };
 use self::utils::*;
 
@@ -39,9 +36,14 @@ lazy_static! {
 /// 
 /// Separate fn `parse` to fn `second_parse` and fn `first_parse`, 
 /// in order to process the `label jump`.
-pub fn parse(input: &str) -> Result<Vec<Instruction>> {
+pub fn parse(input: &str) -> Result<(Vec<Instruction>, ConstantPool)> {
+    let mut constant_pool = ConstantPool::new();
     let label_map = first_parse(input)?;
-    second_parse(input, label_map)
+
+    Ok((
+        second_parse(input, label_map, &mut constant_pool)?,
+        constant_pool
+    ))
 }
 
 /// scan for preprocessing `jump <LABEL>`:: 
@@ -72,7 +74,7 @@ fn first_parse(input: &str) -> Result<LabelMap> {
     Ok(label_map)
 }
 
-fn second_parse(input: &str, label_map: LabelMap) -> Result<Vec<Instruction>> {
+fn second_parse(input: &str, label_map: LabelMap, constant_pool: &mut ConstantPool) -> Result<Vec<Instruction>> {
     let mut result = Vec::<Instruction>::new();
     for line in input.split("\n") {
         let line_to_parse = if let Some(captures) = LABEL_PATTERN.captures(line) {
@@ -86,7 +88,7 @@ fn second_parse(input: &str, label_map: LabelMap) -> Result<Vec<Instruction>> {
         };
 
         let current_pc = result.len();
-        result.push(parse_one_line(line_to_parse, current_pc, &label_map)?);
+        result.push(parse_one_line(line_to_parse, current_pc, &label_map, &mut *constant_pool)?);
     }
 
     Ok(result)
@@ -100,7 +102,8 @@ fn get_command<'a>(e: &Vec<&'a str>) -> &'a str {
 }
 
 /// inner implementation
-fn parse_one_line(line: &str, current_pc: usize, label_map: &LabelMap) -> Result<Instruction> {
+/// Not the hot spot
+fn parse_one_line(line: &str, current_pc: usize, label_map: &LabelMap, constant_pool: &mut ConstantPool) -> Result<Instruction> {
     let e = line.split(" ").collect::<Vec<&str>>();
     let __tmp = get_command(&e).to_lowercase();
     let command = __tmp.as_str();
@@ -113,24 +116,24 @@ fn parse_one_line(line: &str, current_pc: usize, label_map: &LabelMap) -> Result
         "copy" | "cp" | "dup" | "duplicate" => parse_copy(),
         "clear" | "cls" => parse_clear(),
         "remove" | "pop" | "delete" | "rm" | "del" => parse_remove(),
-        "push" => parse_push(e),
+        "push" => parse_push(e, constant_pool),
         "swap" => parse_swap(),
         "add" | "+" => parse_add(),
         "minus" | "sub" | "-" => parse_minus(),
         "multiple" | "mul" | "*" => parse_multiple(),
         "divide" | "div" | "/" => parse_divide(),
         "cmp" => parse_cmp(),
-        "jump" | "jmp" => parse_jump(e, current_pc, false, label_map),
-        "jumpiftrue" | "jnz" => parse_jump(e, current_pc, true, label_map),
-        "call" => parse_call(e),
+        "jump" | "jmp" => parse_jump(e, current_pc, false, label_map, constant_pool),
+        "jumpiftrue" | "jnz" => parse_jump(e, current_pc, true, label_map, constant_pool),
+        "call" => parse_call(e, constant_pool),
         "exit" | "quit" | "halt" => parse_exit(),
-        "store" => parse_store(e),
-        "load" => parse_load(e),
+        "store" => parse_store(e, constant_pool),
+        "load" => parse_load(e, constant_pool),
         "storei" | "store_indirect" => parse_storei(),
         "loadi" | "load_indirect" => parse_loadi(),
-        "new" => parse_new(e),
+        "new" => parse_new(e, constant_pool),
         "#" => parse_comment(),
-        "free" => parse_free(&e),
+        "free" => parse_free(&e, constant_pool),
         "freei" => parse_freei(),
 
         _ => unknown_instruction(command),
@@ -145,43 +148,55 @@ fn unknown_instruction(command: &str) -> Result<Instruction> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vm_core::value::Value;
+    use vm_core::{
+        constant_pool::Constant,
+        value::Value,
+    };
 
     #[test]
     fn label_only_line() {
-        let program = parse("start:\npush 1\njump start").unwrap();
+        let (program, pool) = parse("start:\npush 1\njump start").unwrap();
         assert_eq!(program, vec![
-            Instruction::PUSH(Value::Integer(1)),
-            Instruction::JUMP(0),
+            Instruction::PUSH(0),
+            Instruction::JUMP(1),
         ]);
+        assert_eq!(pool.get(0), &Constant::Value(Value::Integer(1)));
+        assert_eq!(pool.get(1), &Constant::Value(Value::Pointer(0)));
     }
 
     #[test]
     fn label_with_instruction_on_same_line() {
-        let program = parse("start: push 1\njump start").unwrap();
+        let (program, pool) = parse("start: push 1\njump start").unwrap();
         assert_eq!(program, vec![
-            Instruction::PUSH(Value::Integer(1)),
-            Instruction::JUMP(0),
+            Instruction::PUSH(0),
+            Instruction::JUMP(1),
         ]);
+        assert_eq!(pool.get(0), &Constant::Value(Value::Integer(1)));
+        assert_eq!(pool.get(1), &Constant::Value(Value::Pointer(0)));
     }
 
     #[test]
     fn label_after_instruction() {
-        let program = parse("push 1\nstart: push 2\njump start").unwrap();
+        let (program, pool) = parse("push 1\nstart: push 2\njump start").unwrap();
         assert_eq!(program, vec![
-            Instruction::PUSH(Value::Integer(1)),
-            Instruction::PUSH(Value::Integer(2)),
-            Instruction::JUMP(1),
+            Instruction::PUSH(0),
+            Instruction::PUSH(1),
+            Instruction::JUMP(2),
         ]);
+        assert_eq!(pool.get(0), &Constant::Value(Value::Integer(1)));
+        assert_eq!(pool.get(1), &Constant::Value(Value::Integer(2)));
+        assert_eq!(pool.get(2), &Constant::Value(Value::Pointer(1)));
     }
 
     #[test]
     fn numeric_jump_still_works() {
-        let program = parse("push 1\njump +1").unwrap();
+        let (program, pool) = parse("push 1\njump +1").unwrap();
         assert_eq!(program, vec![
-            Instruction::PUSH(Value::Integer(1)),
-            Instruction::JUMP(2),
+            Instruction::PUSH(0),
+            Instruction::JUMP(1),
         ]);
+        assert_eq!(pool.get(0), &Constant::Value(Value::Integer(1)));
+        assert_eq!(pool.get(1), &Constant::Value(Value::Pointer(2)));
     }
 
     #[test]

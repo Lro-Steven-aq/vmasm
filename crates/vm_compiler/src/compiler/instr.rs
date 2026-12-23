@@ -1,43 +1,18 @@
-//! Generate the constants for handwriting  
-//! the `compilation` to bytecode.  
-//! Filetype: Binary IR code.
-//! ```json
-//! {
-//!     file_head: "VMASM".to_bytes().concat("<VERSION>"),
-//!     constants: {
-//!         [mark the size of the constant area]
-//!         [`00` means int, `01` means char, `02` means pointer, `03` means float]
-//!         0: "print",
-//!         1: "std/time/timestamp",
-//!         2: 99
-//!     },
-//!     body: [
-//!         [mark the length of instructions.]
-//!         (Instruction::PUSH, index_of_<constants>),      // 00 04 00 02
-//!         (Instr.., index_of_<>),
-//!         ...
-//!     ],
-//! }
-//! ```
-#![allow(unused)]
+//! Binary IR encoder/decoder using the runtime constant pool.
 
 use vm_core::{
+    constant_pool::ConstantPool,
     error::{Result, VirtualMachineError},
     instruction::Instruction,
-    value,
 };
 
-use super::constant_pool::*;
-use super::decode::*;
-
-/// To mark a file as binary ir file.
+/// To mark a file as binary IR file.
 pub(super) const FILE_MARKER: [u8; 5] = [0x56, 0x4d, 0x41, 0x53, 0x4d];
 
 /// The final byte is <VERSION>.
-/// In VM version eq 1.11.0, the VERSION is 1.
-pub(super) const VERSION: u8 = 0x02; // Update the IR version, the label-jump is a breaking change
+/// Version 2 uses runtime constant-pool indexes for instruction operands.
+pub(super) const VERSION: u8 = 0x02;
 
-/// Gen the constants for instructions.
 macro_rules! gen_consts {
     ($($name:ident = $val:expr), * $(,)?) => {
         $(
@@ -45,6 +20,7 @@ macro_rules! gen_consts {
         )*
     };
 }
+
 gen_consts! {
     NONE = 0,
     COPY = 1,
@@ -71,59 +47,94 @@ gen_consts! {
     FREEI = 22,
 }
 
-/// Generate the types in the constant_pool.
-gen_consts! {
-    INTEGER = 0x00,
-    CHARACTER = 0x01,
-    POINTER = 0x02,
-    FLOAT = 0x03,
-    STRING = 0x04,
-}
-/// Write a `usize` as a little-endian `u32`, returning an error on overflow.
-fn push_u32(code_area: &mut Vec<u8>, value: usize) -> Result<()> {
+fn write_u32(bytes: &mut Vec<u8>, value: usize) -> Result<()> {
     let value = u32::try_from(value).map_err(|_| {
         VirtualMachineError::RuntimeError(
-            "constant offset or code length exceeds u32".to_string(),
+            "constant pool or code area exceeds u32".to_string(),
         )
     })?;
-    code_area.extend_from_slice(&value.to_le_bytes());
+    bytes.extend_from_slice(&value.to_le_bytes());
     Ok(())
 }
 
-pub(super) fn instructions_to_bytes(instructions: Vec<Instruction>) -> Result<Vec<u8>> {
+pub(super) fn instructions_to_bytes(
+    instructions: Vec<Instruction>,
+    constant_pool: &ConstantPool,
+) -> Result<Vec<u8>> {
     let mut code_area = Vec::new();
-
-    let mut constants_pool = ConstantPool::new();
-    // NOTE 1: reserve the 4-byte pool header before computing offsets.
-    constants_pool.extend_from_slice(&[0u8; 4]);
-
     for instruction in instructions {
-        encode_instructions(instruction, &mut constants_pool, &mut code_area)?;
+        encode_instruction(instruction, &mut code_area)?;
     }
 
-    // NOTE 4: this header is the pool byte length, not the constant count.
-    let pool_len = u32::try_from(constants_pool.len() - 4).map_err(|_| {
-        VirtualMachineError::RuntimeError("constant pool exceeds u32".to_string())
-    })?;
-    constants_pool[0..4].copy_from_slice(&pool_len.to_le_bytes());
-
-    // NOTE 5: the code-area length is u32 and is written before the code bytes.
-    let code_len = u32::try_from(code_area.len()).map_err(|_| {
-        VirtualMachineError::RuntimeError("code area exceeds u32".to_string())
-    })?;
+    let constant_bytes = constant_pool.to_bytes()?;
 
     let mut result = Vec::new();
     result.extend_from_slice(&FILE_MARKER);
     result.push(VERSION);
-    result.extend(constants_pool);
-    result.extend_from_slice(&code_len.to_le_bytes());
+    write_u32(&mut result, constant_bytes.len())?;
+    result.extend(constant_bytes);
+    write_u32(&mut result, code_area.len())?;
     result.extend(code_area);
     Ok(result)
 }
 
-/// it also should return `RuntimeConstantPool`, avoiding parsing the `&[u8]` again.
-pub(super) fn instructions_from_bytes(bytes: &[u8]) -> Result<Vec<Instruction>> {
-    /// check the header/marker of the file
+fn encode_instruction(instruction: Instruction, code_area: &mut Vec<u8>) -> Result<()> {
+    match instruction {
+        Instruction::NONE => code_area.push(NONE),
+        Instruction::COPY() => code_area.push(COPY),
+        Instruction::CLEAR() => code_area.push(CLEAR),
+        Instruction::REMOVE() => code_area.push(REMOVE),
+        Instruction::PUSH(index) => {
+            code_area.push(PUSH);
+            code_area.extend_from_slice(&index.to_le_bytes());
+        }
+        Instruction::SWAP() => code_area.push(SWAP),
+        Instruction::ADD() => code_area.push(ADD),
+        Instruction::MINUS() => code_area.push(MINUS),
+        Instruction::MULTIPLE() => code_area.push(MULTIPLY),
+        Instruction::DIVIDE() => code_area.push(DIVIDE),
+        Instruction::CMP() => code_area.push(CMP),
+        Instruction::JUMP(index) => {
+            code_area.push(JUMP);
+            code_area.extend_from_slice(&index.to_le_bytes());
+        }
+        Instruction::JUMPIFTRUE(index) => {
+            code_area.push(JUMPIFTRUE);
+            code_area.extend_from_slice(&index.to_le_bytes());
+        }
+        Instruction::CALL(index) => {
+            code_area.push(CALL);
+            code_area.extend_from_slice(&index.to_le_bytes());
+        }
+        Instruction::EXIT() => code_area.push(EXIT),
+        Instruction::STORE(index) => {
+            code_area.push(STORE);
+            code_area.extend_from_slice(&index.to_le_bytes());
+        }
+        Instruction::LOAD(index) => {
+            code_area.push(LOAD);
+            code_area.extend_from_slice(&index.to_le_bytes());
+        }
+        Instruction::STOREI() => code_area.push(STOREI),
+        Instruction::LOADI() => code_area.push(LOADI),
+        Instruction::NEW(type_index, args_index) => {
+            code_area.push(NEW);
+            code_area.extend_from_slice(&type_index.to_le_bytes());
+            code_area.extend_from_slice(&args_index.to_le_bytes());
+        }
+        Instruction::COMMENT() => code_area.push(COMMENT),
+        Instruction::FREE(index) => {
+            code_area.push(FREE);
+            code_area.extend_from_slice(&index.to_le_bytes());
+        }
+        Instruction::FREEI() => code_area.push(FREEI),
+    }
+    Ok(())
+}
+
+pub(super) fn instructions_from_bytes(
+    bytes: &[u8],
+) -> Result<(Vec<Instruction>, ConstantPool)> {
     let header_len = FILE_MARKER.len() + 1;
     if bytes.len() < header_len {
         return Err(decode_error("file is shorter than the header"));
@@ -139,7 +150,6 @@ pub(super) fn instructions_from_bytes(bytes: &[u8]) -> Result<Vec<Instruction>> 
         )));
     }
 
-    /// process constant_pool here.
     let pool_len = read_u32(bytes, header_len)? as usize;
     let pool_start = header_len + 4;
     let pool_end = pool_start
@@ -148,6 +158,7 @@ pub(super) fn instructions_from_bytes(bytes: &[u8]) -> Result<Vec<Instruction>> 
     if pool_end > bytes.len() {
         return Err(decode_error("constant pool exceeds file size"));
     }
+    let constant_pool = ConstantPool::from_bytes(&bytes[pool_start..pool_end])?;
 
     let code_len = read_u32(bytes, pool_end)? as usize;
     let code_start = pool_end
@@ -163,181 +174,40 @@ pub(super) fn instructions_from_bytes(bytes: &[u8]) -> Result<Vec<Instruction>> 
         return Err(decode_error("trailing bytes after code area"));
     }
 
-    // Constant offsets are absolute within the pool, including its 4-byte header.
-    let constants = &bytes[header_len..pool_end];
     let mut code = Reader::new(&bytes[code_start..code_end]);
     let mut instructions = Vec::new();
-
     while code.remaining() > 0 {
         let opcode = code.u8()?;
-        let instruction = decode_instruction(opcode, constants, &mut code)?;
-        instructions.push(instruction);
+        instructions.push(decode_instruction(opcode, &mut code)?);
     }
 
-    Ok(instructions)
+    Ok((instructions, constant_pool))
 }
 
-
-pub(super) fn decode_error(message: impl Into<String>) -> VirtualMachineError {
-    VirtualMachineError::RuntimeError(format!("Invalid IR: {}", message.into()))
-}
-
-fn encode_instructions(
-    instruction: Instruction,
-    constants_pool: &mut ConstantPool,
-    code_area: &mut Vec<u8>,
-) -> Result<()> {
-    // NOTE 2: push_u32 replaces `usize as u8`, so offsets cannot truncate.
-    // NOTE 3: &mut ConstantPool and &mut Vec<u8> avoid moving them per instruction.
-    match instruction {
-        Instruction::CALL(func) => {
-            let index = push_string_to_constants_pool(constants_pool, func);
-            code_area.push(CALL);
-            push_u32(code_area, index)?;
-        }
-        Instruction::JUMP(target_pc) => {
-            let index = push_pointer_to_constants_pool(constants_pool, target_pc);
-            code_area.push(JUMP);
-            push_u32(code_area, index)?;
-        }
-        Instruction::ADD() => {
-            code_area.push(ADD);
-        }
-        Instruction::CLEAR() => {
-            code_area.push(CLEAR);
-        }
-        Instruction::CMP() => {
-            code_area.push(CMP);
-        }
-        Instruction::COMMENT() => {
-            code_area.push(COMMENT);
-        }
-        Instruction::COPY() => {
-            code_area.push(COPY);
-        }
-        Instruction::DIVIDE() => {
-            code_area.push(DIVIDE);
-        }
-        Instruction::EXIT() => {
-            code_area.push(EXIT);
-        }
-        Instruction::JUMPIFTRUE(target_pc) => {
-            let index = push_pointer_to_constants_pool(constants_pool, target_pc);
-            code_area.push(JUMPIFTRUE);
-            push_u32(code_area, index)?;
-        }
-        Instruction::LOAD(i) => {
-            let index = push_pointer_to_constants_pool(constants_pool, i);
-            code_area.push(LOAD);
-            push_u32(code_area, index)?;
-        }
-        Instruction::LOADI() => {
-            code_area.push(LOADI);
-        }
-        Instruction::MINUS() => {
-            code_area.push(MINUS);
-        }
-        Instruction::MULTIPLE() => {
-            code_area.push(MULTIPLY);
-        }
-        Instruction::NEW(_type, args) => {
-            let index_of_type = push_string_to_constants_pool(constants_pool, _type);
-            let index_of_args =
-                push_option_vector_string_to_constants_pool(constants_pool, args);
-            code_area.push(NEW);
-            push_u32(code_area, index_of_type)?;
-            push_u32(code_area, index_of_args)?;
-        }
-        Instruction::NONE => {
-            code_area.push(NONE);
-        }
-        Instruction::PUSH(value) => {
-            let index = push_value_to_constants_pool(constants_pool, value);
-            code_area.push(PUSH);
-            push_u32(code_area, index)?;
-        }
-        Instruction::REMOVE() => {
-            code_area.push(REMOVE);
-        }
-        Instruction::STORE(i) => {
-            let index = push_pointer_to_constants_pool(constants_pool, i);
-            code_area.push(STORE);
-            push_u32(code_area, index)?;
-        }
-        Instruction::STOREI() => {
-            code_area.push(STOREI);
-        }
-        Instruction::SWAP() => {
-            code_area.push(SWAP);
-        }
-        Instruction::FREE(index) => {
-            let index = push_pointer_to_constants_pool(constants_pool, index);
-            code_area.push(FREE);
-            push_u32(code_area, index);
-        }
-        Instruction::FREEI() => {
-            code_area.push(FREEI);
-        }
-    }
-    Ok(())
-}
-
-fn decode_instruction<'a>(
-    opcode: u8, 
-    constants: &[u8], 
-    code: &mut Reader<'a>
-) -> Result<Instruction> {
+fn decode_instruction(opcode: u8, code: &mut Reader<'_>) -> Result<Instruction> {
     let instruction = match opcode {
         NONE => Instruction::NONE,
         COPY => Instruction::COPY(),
         CLEAR => Instruction::CLEAR(),
         REMOVE => Instruction::REMOVE(),
-        PUSH => {
-            let index = code.u32()? as usize;
-            Instruction::PUSH(value_from_constant(read_constant(constants, index)?)?)
-        }
+        PUSH => Instruction::PUSH(code.u32()?),
         SWAP => Instruction::SWAP(),
         ADD => Instruction::ADD(),
         MINUS => Instruction::MINUS(),
         MULTIPLY => Instruction::MULTIPLE(),
         DIVIDE => Instruction::DIVIDE(),
         CMP => Instruction::CMP(),
-        JUMP => {
-            let index = code.u32()? as usize;
-            Instruction::JUMP(read_pointer_constant(constants, index)?)
-        }
-        JUMPIFTRUE => {
-            let index = code.u32()? as usize;
-            Instruction::JUMPIFTRUE(read_pointer_constant(constants, index)?)
-        }
-        CALL => {
-            let index = code.u32()? as usize;
-            Instruction::CALL(read_string_constant(constants, index)?)
-        }
+        JUMP => Instruction::JUMP(code.u32()?),
+        JUMPIFTRUE => Instruction::JUMPIFTRUE(code.u32()?),
+        CALL => Instruction::CALL(code.u32()?),
         EXIT => Instruction::EXIT(),
-        STORE => {
-            let index = code.u32()? as usize;
-            Instruction::STORE(read_pointer_constant(constants, index)?)
-        }
-        LOAD => {
-            let index = code.u32()? as usize;
-            Instruction::LOAD(read_pointer_constant(constants, index)?)
-        }
+        STORE => Instruction::STORE(code.u32()?),
+        LOAD => Instruction::LOAD(code.u32()?),
         STOREI => Instruction::STOREI(),
         LOADI => Instruction::LOADI(),
-        NEW => {
-            let type_index = code.u32()? as usize;
-            let args_index = code.u32()? as usize;
-            Instruction::NEW(
-                read_string_constant(constants, type_index)?,
-                read_optional_args(constants, args_index)?,
-            )
-        }
+        NEW => Instruction::NEW(code.u32()?, code.u32()?),
         COMMENT => Instruction::COMMENT(),
-        FREE => {
-            let index = code.u32()? as usize;
-            Instruction::FREE(read_pointer_constant(constants, index)?)
-        }
+        FREE => Instruction::FREE(code.u32()?),
         FREEI => Instruction::FREEI(),
         unknown => {
             return Err(VirtualMachineError::UnknownInstruction(format!(
@@ -348,45 +218,90 @@ fn decode_instruction<'a>(
     Ok(instruction)
 }
 
+fn read_u32(bytes: &[u8], offset: usize) -> Result<u32> {
+    let end = offset
+        .checked_add(4)
+        .ok_or_else(|| decode_error("u32 field offset overflow"))?;
+    let slice = bytes
+        .get(offset..end)
+        .ok_or_else(|| decode_error("u32 field exceeds file size"))?;
+    Ok(u32::from_le_bytes(slice.try_into().unwrap()))
+}
+
+fn decode_error(message: impl Into<String>) -> VirtualMachineError {
+    VirtualMachineError::RuntimeError(format!("Invalid IR: {}", message.into()))
+}
+
+struct Reader<'a> {
+    bytes: &'a [u8],
+    position: usize,
+}
+
+impl<'a> Reader<'a> {
+    fn new(bytes: &'a [u8]) -> Self {
+        Self { bytes, position: 0 }
+    }
+
+    fn remaining(&self) -> usize {
+        self.bytes.len() - self.position
+    }
+
+    fn take(&mut self, length: usize) -> Result<&'a [u8]> {
+        let end = self
+            .position
+            .checked_add(length)
+            .ok_or_else(|| decode_error("read length overflow"))?;
+        if end > self.bytes.len() {
+            return Err(decode_error("unexpected end of IR data"));
+        }
+        let result = &self.bytes[self.position..end];
+        self.position = end;
+        Ok(result)
+    }
+
+    fn u8(&mut self) -> Result<u8> {
+        Ok(self.take(1)?[0])
+    }
+
+    fn u32(&mut self) -> Result<u32> {
+        Ok(u32::from_le_bytes(self.take(4)?.try_into().unwrap()))
+    }
+}
+
 #[cfg(test)]
 mod test {
-    use std::fs;
+    use std::rc::Rc;
 
-    use vm_core::value::Value;
+    use vm_core::{
+        constant_pool::Constant,
+        value::Value,
+    };
 
     use super::*;
 
-    #[test]
-    fn test_instructions_constants() {
-        assert_eq!(NEW, 19);
-        assert_eq!(NONE, 0);
-    }
+    fn sample() -> (Vec<Instruction>, ConstantPool) {
+        let mut pool = ConstantPool::new();
+        let integer = pool.push(Constant::Value(Value::Integer(89)));
+        let float = pool.push(Constant::Value(Value::Float(1.5)));
+        let character = pool.push(Constant::Value(Value::Character(b'H')));
+        let pointer = pool.push(Constant::Value(Value::Pointer(42)));
+        let call = pool.push(Constant::from_str("print"));
+        let jump = pool.push(Constant::Value(Value::Pointer(7)));
+        let store = pool.push(Constant::Value(Value::Pointer(3)));
+        let load = pool.push(Constant::Value(Value::Pointer(4)));
+        let type_name = pool.push(Constant::from_str("string"));
+        let args = pool.push(Constant::TypeArgs(Rc::from(vec![
+            Rc::<str>::from("hello"),
+            Rc::<str>::from("world"),
+        ])));
+        let empty_args = pool.push(Constant::TypeArgs(Rc::from(Vec::<Rc<str>>::new())));
+        let free = pool.push(Constant::Value(Value::Pointer(5)));
 
-    #[test]
-    fn test_encode_instruction() {
-        let instruction = Instruction::PUSH(Value::Integer(89));
-        let (mut constants_pool, mut code_area) = (ConstantPool::new(), Vec::new());
-        encode_instructions(instruction, &mut constants_pool, &mut code_area).unwrap();
-        assert!(constants_pool.contains(&89));
-        assert!(code_area.contains(&PUSH));
-        println!("{code_area:?}");
-    }
-
-    #[test]
-    fn write() {
-        let instruction = Instruction::PUSH(Value::Integer(89));
-        let bytes = instructions_to_bytes(vec![instruction]).unwrap();
-        fs::write("./test", bytes).unwrap();
-        fs::remove_file("./test").unwrap();
-    }
-
-    #[test]
-    fn round_trip() {
         let instructions = vec![
-            Instruction::PUSH(Value::Integer(89)),
-            Instruction::PUSH(Value::Float(1.5)),
-            Instruction::PUSH(Value::Character(b'H')),
-            Instruction::PUSH(Value::Pointer(42)),
+            Instruction::PUSH(integer),
+            Instruction::PUSH(float),
+            Instruction::PUSH(character),
+            Instruction::PUSH(pointer),
             Instruction::COPY(),
             Instruction::CLEAR(),
             Instruction::REMOVE(),
@@ -396,40 +311,49 @@ mod test {
             Instruction::MULTIPLE(),
             Instruction::DIVIDE(),
             Instruction::CMP(),
-            Instruction::JUMP(7),
-            Instruction::JUMPIFTRUE(8),
-            Instruction::CALL("print".to_string()),
+            Instruction::JUMP(jump),
+            Instruction::JUMPIFTRUE(jump),
+            Instruction::CALL(call),
             Instruction::EXIT(),
-            Instruction::STORE(3),
-            Instruction::LOAD(4),
+            Instruction::STORE(store),
+            Instruction::LOAD(load),
             Instruction::STOREI(),
             Instruction::LOADI(),
-            Instruction::NEW(
-                "string".to_string(),
-                Some(vec!["hello".to_string(), "world".to_string()]),
-            ),
-            Instruction::NEW("string".to_string(), None),
+            Instruction::NEW(type_name, args),
+            Instruction::NEW(type_name, empty_args),
             Instruction::NONE,
             Instruction::COMMENT(),
+            Instruction::FREE(free),
+            Instruction::FREEI(),
         ];
+        (instructions, pool)
+    }
 
-        let bytes = instructions_to_bytes(instructions.clone()).unwrap();
-        let decoded = instructions_from_bytes(&bytes).unwrap();
+    #[test]
+    fn test_instructions_constants() {
+        assert_eq!(NEW, 19);
+        assert_eq!(NONE, 0);
+    }
+
+    #[test]
+    fn round_trip() {
+        let (instructions, pool) = sample();
+        let bytes = instructions_to_bytes(instructions.clone(), &pool).unwrap();
+        let (decoded, decoded_pool) = instructions_from_bytes(&bytes).unwrap();
         assert_eq!(decoded, instructions);
+        assert_eq!(decoded_pool, pool);
     }
 
     #[test]
     fn free_encode_and_decode_test() {
-        let instruction = Instruction::FREE(0);
-        let bytes = instructions_to_bytes(vec![instruction.clone()]).unwrap();
-        let actual_value = instructions_from_bytes(&bytes).unwrap();
-        assert_eq!(actual_value.len(), 1);
-        assert_eq!(actual_value, vec![instruction]);
-        assert!(
-            match actual_value.first() {
-                Some(&Instruction::FREE(0)) => true,
-                _ => false
-            }
-        );
+        let (instructions, pool) = sample();
+        let free_instructions: Vec<Instruction> = instructions
+            .iter()
+            .filter(|instruction| matches!(instruction, Instruction::FREE(_)))
+            .cloned()
+            .collect();
+        let bytes = instructions_to_bytes(free_instructions.clone(), &pool).unwrap();
+        let (decoded, _) = instructions_from_bytes(&bytes).unwrap();
+        assert_eq!(decoded, free_instructions);
     }
 }

@@ -83,8 +83,8 @@ fn compile(source_file: String, output_file: Option<String>) -> ResultIgnoringOk
     };
 
     let source_code = fs::read_to_string(source_file)?;
-    let instructions = parse(&source_code)?;
-    let bytecode = vm_compiler::compile(instructions)?;
+    let (instructions, constant_pool) = parse(&source_code)?;
+    let bytecode = vm_compiler::compile(instructions, constant_pool)?;
     fs::write(output_file, bytecode)?;
     Ok(())
 }

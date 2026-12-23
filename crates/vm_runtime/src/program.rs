@@ -2,7 +2,12 @@ use std::{collections::HashMap, fs};
 
 use log::{debug, error};
 use vm_core::{
-    error::{BinaryProgramLoadError, Result, ResultIgnoringOk}, instruction::Instruction, memory::Memory,
+    constant_pool::{Constant, ConstantPool},
+    error::{BinaryProgramLoadError, Result, ResultIgnoringOk, VirtualMachineError},
+    instruction::Instruction,
+    memory::Memory,
+    value::Value,
+    Index,
 };
 
 use crate::builtin::{Function, from_string_to_function};
@@ -13,6 +18,7 @@ use crate::builtin::{Function, from_string_to_function};
 pub struct Program {
     pc: usize,
     source: Vec<Instruction>,
+    constant_pool: ConstantPool,
     memory: Memory,
     functions: HashMap<String, Function>,
 
@@ -20,10 +26,11 @@ pub struct Program {
 }
 
 impl Program {
-    pub fn new(instructions: Vec<Instruction>) -> Self {
+    pub fn new(instructions: Vec<Instruction>, constant_pool: ConstantPool) -> Self {
         Self {
             pc: 0,
             source: instructions,
+            constant_pool,
             memory: Memory::new(),
             functions: HashMap::new(),
 
@@ -53,41 +60,111 @@ impl Program {
         }
     }
 
+    fn constant(&self, index: Index) -> Result<&Constant> {
+        self.constant_pool
+            .get_checked(index)
+            .ok_or_else(|| VirtualMachineError::RuntimeError(format!(
+                "Constant index {index} is out of bounds"
+            )))
+    }
+
+    fn constant_string(&self, index: Index) -> Result<String> {
+        match self.constant(index)? {
+            Constant::String(value) => Ok(value.to_string()),
+            _ => Err(VirtualMachineError::RuntimeError(format!(
+                "Constant {index} is not a string"
+            ))),
+        }
+    }
+
+    fn constant_value(&self, index: Index) -> Result<Value> {
+        match self.constant(index)? {
+            Constant::Value(value) => Ok(*value),
+            Constant::Integer(value) => Ok(Value::Integer(*value)),
+            _ => Err(VirtualMachineError::RuntimeError(format!(
+                "Constant {index} is not a value"
+            ))),
+        }
+    }
+
+    fn constant_index(&self, index: Index) -> Result<usize> {
+        match self.constant(index)? {
+            Constant::Value(Value::Integer(value)) => Ok(*value as usize),
+            Constant::Value(Value::Pointer(value)) => Ok(*value),
+            Constant::Integer(value) => Ok(*value as usize),
+            _ => Err(VirtualMachineError::RuntimeError(format!(
+                "Constant {index} is not an index"
+            ))),
+        }
+    }
+
+    fn constant_args(&self, index: Index) -> Result<Option<Vec<String>>> {
+        match self.constant(index)? {
+            Constant::TypeArgs(values) => Ok(Some(
+                values.iter().map(|value| value.to_string()).collect(),
+            )),
+            _ => Err(VirtualMachineError::RuntimeError(format!(
+                "Constant {index} is not TypeArgs"
+            ))),
+        }
+    }
+
     /// ## Returns: Is End Of Instructions?
     /// (private implementation)
     fn __step(&mut self, instruction: &Instruction) -> Result<bool> {
         let mut jumped = false;
         match &instruction {
             Instruction::ADD() => self.memory.add()?,
-            Instruction::CALL(name) => self.call_function(name)?,
+            Instruction::CALL(index) => {
+                let name = self.constant_string(*index)?;
+                self.call_function(&name)?;
+            }
             Instruction::CLEAR() => self.memory.clear()?,
             Instruction::COPY() => self.memory.copy()?,
             Instruction::DIVIDE() => self.memory.divide()?,
             Instruction::SWAP() => self.memory.swap()?,
             Instruction::CMP() => self.memory.cmp()?,
-            Instruction::JUMP(block) => {
-                self.memory.jump(*block, &mut self.pc)?;
+            Instruction::JUMP(index) => {
+                let target = self.constant_index(*index)?;
+                self.memory.jump(target, &mut self.pc)?;
                 jumped = true;
             }
-            Instruction::JUMPIFTRUE(block) => {
-                jumped = self.memory.jumpiftrue(*block, &mut self.pc)?
+            Instruction::JUMPIFTRUE(index) => {
+                let target = self.constant_index(*index)?;
+                jumped = self.memory.jumpiftrue(target, &mut self.pc)?
             }
             Instruction::MINUS() => self.memory.minus()?,
             Instruction::MULTIPLE() => self.memory.multiply()?,
             Instruction::NONE => self.memory.none(),
-            Instruction::PUSH(val) => self.memory.push(*val)?,
+            Instruction::PUSH(index) => {
+                let value = self.constant_value(*index)?;
+                self.memory.push(value)?;
+            }
             Instruction::REMOVE() => self.memory.remove()?,
             Instruction::EXIT() => {
                 self.memory.exit();
                 return Ok(true);
             }
-            Instruction::STORE(index) => self.memory.store(*index)?,
-            Instruction::LOAD(index) => self.memory.load(*index)?,
+            Instruction::STORE(index) => {
+                let heap_index = self.constant_index(*index)?;
+                self.memory.store(heap_index)?;
+            }
+            Instruction::LOAD(index) => {
+                let heap_index = self.constant_index(*index)?;
+                self.memory.load(heap_index)?;
+            }
             Instruction::STOREI() => self.memory.storei()?,
             Instruction::LOADI() => self.memory.loadi()?,
-            Instruction::NEW(type_name, args) => self.memory.new_object(type_name, args)?,
+            Instruction::NEW(type_index, args_index) => {
+                let type_name = self.constant_string(*type_index)?;
+                let args = self.constant_args(*args_index)?;
+                self.memory.new_object(&type_name, &args)?;
+            }
             Instruction::COMMENT() => { /*ignored */ }
-            Instruction::FREE(index) => self.memory.free(*index)?,
+            Instruction::FREE(index) => {
+                let heap_index = self.constant_index(*index)?;
+                self.memory.free(heap_index)?;
+            }
             Instruction::FREEI() => self.memory.freei()?,
         }
         self.debug(instruction);
@@ -130,7 +207,7 @@ impl Program {
         &self,
         file_name: &str,
     ) -> std::result::Result<(), BinaryProgramLoadError> {
-        let bytes = match vm_compiler::compile(self.source.clone()) {
+        let bytes = match vm_compiler::compile(self.source.clone(), self.constant_pool.clone()) {
             Ok(bytes) => {
                 bytes
             },
@@ -155,14 +232,14 @@ impl Program {
     /// For example, you write VMASM in the version 1.9, you can compile it and run it again in the latest version!   
     pub fn load_from_disk(path: &str) -> std::result::Result<Self, BinaryProgramLoadError> {
         let bytes = fs::read(path)?;
-        let instructions = match vm_compiler::load(&bytes) {
-            Ok(instructions) => instructions,
+        let (instructions, constant_pool) = match vm_compiler::load(&bytes) {
+            Ok(program) => program,
             Err(e) => {
                 error!("Error: {e}");
                 panic!();
             },
         };
-        let program = Program::new(instructions);
+        let program = Program::new(instructions, constant_pool);
         Ok(program)
     }
 
@@ -197,8 +274,8 @@ impl Program {
     pub fn recover_functions(&mut self) -> ResultIgnoringOk {
         let mut names = Vec::new();
         for instruction in &self.source {
-            if let Instruction::CALL(func) = instruction {
-                names.push(func.clone());
+            if let Instruction::CALL(index) = instruction {
+                names.push(self.constant_string(*index)?);
             }
         }
 
@@ -233,8 +310,9 @@ impl Program {
         &mut self.memory
     }
 
-    pub fn set_instructions(&mut self, instructions: Vec<Instruction>) {
+    pub fn set_instructions(&mut self, instructions: Vec<Instruction>, constant_pool: ConstantPool) {
         self.source = instructions;
+        self.constant_pool = constant_pool;
         self.functions.clear();
     }
 

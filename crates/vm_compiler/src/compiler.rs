@@ -1,17 +1,23 @@
 //! Provide `compile` function.  
 //!
-mod constant_pool;
+//! Breaking changes: remove compiltime constant pool
 mod instr;
-mod decode;
 
-use vm_core::{error::Result, instruction::Instruction};
+use vm_core::{
+    constant_pool::ConstantPool,
+    error::Result,
+    instruction::Instruction,
+};
 
 /// compile it!  
 /// it has been refactored at commit: 2a5b05e.
-pub fn compile(instructions: Vec<Instruction>) -> Result<Vec<u8>> {
-    instr::instructions_to_bytes(instructions)
+pub fn compile(
+    instructions: Vec<Instruction>,
+    constant_pool: ConstantPool,
+) -> Result<Vec<u8>> {
+    instr::instructions_to_bytes(instructions, &constant_pool)
 }
 
-pub fn load(bytes: &[u8]) -> Result<Vec<Instruction>> {
+pub fn load(bytes: &[u8]) -> Result<(Vec<Instruction>, ConstantPool)> {
     instr::instructions_from_bytes(bytes)
 }

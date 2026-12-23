@@ -2,9 +2,14 @@
 //! 
 //! We only export-to-super.
 
+use std::rc::Rc;
+
 use log::error;
 use vm_core::{
-    error::{Result, ValueParseError, VirtualMachineError}, instruction::Instruction, value,
+    constant_pool::{ConstantPool, Constant}, 
+    error::{Result, ValueParseError, VirtualMachineError}, 
+    instruction::Instruction, 
+    value,
 };
 
 use crate::parser::LabelMap;
@@ -29,7 +34,7 @@ pub(super) fn parse_remove() -> Result<Instruction> {
     Ok(Instruction::REMOVE())
 }
 
-pub(super) fn parse_push(mut e: Vec<&str>) -> Result<Instruction> {
+pub(super) fn parse_push(mut e: Vec<&str>, constant_pool: &mut ConstantPool) -> Result<Instruction> {
     e.remove(0);
     let val = match e.first() {
         Some(v) => *v,
@@ -40,7 +45,8 @@ pub(super) fn parse_push(mut e: Vec<&str>) -> Result<Instruction> {
             "Missing an argument of `push`".to_string(),
         ));
     }
-    Ok(Instruction::PUSH(value::from_str(val)))
+    let index = constant_pool.push(Constant::from_value(value::from_str(val)));
+    Ok(Instruction::PUSH(index))
 }
 
 pub(super) fn parse_swap() -> Result<Instruction> {
@@ -73,6 +79,7 @@ pub(super) fn parse_jump(
     current_pc: usize,
     conditional: bool,
     label_map: &LabelMap,
+    constant_pool: &mut ConstantPool
 ) -> Result<Instruction> {
     e.remove(0);
     let target = match e.first() {
@@ -86,7 +93,7 @@ pub(super) fn parse_jump(
 
     let target_pc = if let Some(pc) = label_map.get(target) {
         Some(*pc)
-    } else if let Some(offset) = target.strip_prefix('+') {
+    } else if let Some(offset) = target.strip_prefix('+') { // original meaning
         offset
             .parse::<usize>()
             .ok()
@@ -113,14 +120,19 @@ pub(super) fn parse_jump(
         }
     };
 
+    let index = constant_pool.push(Constant::from_value(value::Value::Pointer(block)));
+
     if conditional {
-        Ok(Instruction::JUMPIFTRUE(block))
+        Ok(Instruction::JUMPIFTRUE(index))
     } else {
-        Ok(Instruction::JUMP(block))
+        Ok(Instruction::JUMP(index))
     }
 }
 
-pub(super) fn parse_call(mut e: Vec<&str>) -> Result<Instruction> {
+pub(super) fn parse_call(
+    mut e: Vec<&str>,
+    constant_pool: &mut ConstantPool,
+) -> Result<Instruction> {
     e.remove(0);
     let function_name = match e.first() {
         Some(v) => *v,
@@ -130,14 +142,18 @@ pub(super) fn parse_call(mut e: Vec<&str>) -> Result<Instruction> {
             ));
         }
     };
-    Ok(Instruction::CALL(function_name.to_lowercase()))
+    let index = constant_pool.push(Constant::from_str(function_name));
+    Ok(Instruction::CALL(index))
 }
 
 pub(super) fn parse_exit() -> Result<Instruction> {
     Ok(Instruction::EXIT())
 }
 
-pub(super) fn parse_store(mut e: Vec<&str>) -> Result<Instruction> {
+pub(super) fn parse_store(
+    mut e: Vec<&str>,
+    constant_pool: &mut ConstantPool,
+) -> Result<Instruction> {
     e.remove(0);
     let x = match e.first() {
         Some(v) => *v,
@@ -154,10 +170,14 @@ pub(super) fn parse_store(mut e: Vec<&str>) -> Result<Instruction> {
             0
         }
     };
-    Ok(Instruction::STORE(v))
+    let index = constant_pool.push(Constant::from_value(value::Value::Pointer(v)));
+    Ok(Instruction::STORE(index))
 }
 
-pub(super) fn parse_load(mut e: Vec<&str>) -> Result<Instruction> {
+pub(super) fn parse_load(
+    mut e: Vec<&str>,
+    constant_pool: &mut ConstantPool,
+) -> Result<Instruction> {
     e.remove(0);
     let x = match e.first() {
         Some(v) => *v,
@@ -174,7 +194,8 @@ pub(super) fn parse_load(mut e: Vec<&str>) -> Result<Instruction> {
             0
         }
     };
-    Ok(Instruction::LOAD(v))
+    let index = constant_pool.push(Constant::from_value(value::Value::Pointer(v)));
+    Ok(Instruction::LOAD(index))
 }
 
 pub(super) fn parse_storei() -> Result<Instruction> {
@@ -185,7 +206,10 @@ pub(super) fn parse_loadi() -> Result<Instruction> {
     Ok(Instruction::LOADI())
 }
 
-pub(super) fn parse_new(mut e: Vec<&str>) -> Result<Instruction> {
+pub(super) fn parse_new(
+    mut e: Vec<&str>,
+    constant_pool: &mut ConstantPool,
+) -> Result<Instruction> {
     e.remove(0);
     let type_name = match e.first() {
         Some(v) => *v,
@@ -197,14 +221,10 @@ pub(super) fn parse_new(mut e: Vec<&str>) -> Result<Instruction> {
     };
     e.remove(0);
 
-    let __candidate_args: Vec<String> = e.into_iter().map(String::from).collect();
-    let args: Option<Vec<String>> = if __candidate_args.is_empty() {
-        None
-    } else {
-        Some(__candidate_args)
-    };
-
-    Ok(Instruction::NEW(type_name.to_string(), args))
+    let args: Vec<Rc<str>> = e.into_iter().map(Rc::from).collect();
+    let type_index = constant_pool.push(Constant::from_str(type_name));
+    let args_index = constant_pool.push(Constant::from_vec_strings(args));
+    Ok(Instruction::NEW(type_index, args_index))
 }
 
 /// Do Nothing.
@@ -217,16 +237,27 @@ pub(super) fn parse_freei() -> Result<Instruction> {
     Ok(Instruction::FREEI())
 }
 
-pub(super) fn parse_free(e: &Vec<&str>) -> Result<Instruction> {
-    if let Some(index) = e.first() {
-        let index = match index.parse() {
-            Ok(v) => v,
-            Err(e) => return Err(VirtualMachineError::ParseValue(
-                ValueParseError::InvalidInteger(format!("Find: {index}, error: {e}"))
-            )),
-        };
-        Ok(Instruction::FREE(index))
-    } else {
-        Err(VirtualMachineError::RuntimeError("Missing args".to_string()))
-    }
+pub(super) fn parse_free(
+    e: &Vec<&str>,
+    constant_pool: &mut ConstantPool,
+) -> Result<Instruction> {
+    let index = match e.get(1) {
+        Some(index) => match index.parse::<usize>() {
+            Ok(value) => value,
+            Err(e) => {
+                return Err(VirtualMachineError::ParseValue(
+                    ValueParseError::InvalidInteger(format!(
+                        "Find: {index}, error: {e}"
+                    )),
+                ));
+            }
+        },
+        None => {
+            return Err(VirtualMachineError::RuntimeError(
+                "Missing args".to_string(),
+            ));
+        }
+    };
+    let index = constant_pool.push(Constant::from_value(value::Value::Pointer(index)));
+    Ok(Instruction::FREE(index))
 }

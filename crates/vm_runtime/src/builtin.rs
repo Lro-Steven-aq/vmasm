@@ -129,7 +129,7 @@ impl Function {
             None
         };
 
-        let instructions = match instructions {
+        let (instructions, constant_pool) = match instructions {
             Some(v) => v,
             None => {
                 debug!("Loading function `{}` from `{source_path}`", self.name);
@@ -145,21 +145,21 @@ impl Function {
                         ));
                     }
                 };
-                let instructions = parse(&content)?;
+                let (instructions, constant_pool) = parse(&content)?;
 
                 // 先编译成 IR，后续调用直接读 IR。
-                let program = Program::new(instructions.clone());
+                let program = Program::new(instructions.clone(), constant_pool.clone());
                 if let Err(e) = program.save_ir_to_disk(&ir_path) {
                     warn!("Unable to save function IR `{ir_path}`: {e}");
                 }
 
-                instructions
+                (instructions, constant_pool)
             }
         };
 
         let function_name = self.name.clone();
         self.func = Some(Rc::new(move |memory: &mut Memory| {
-            let mut function = Program::new(instructions.clone());
+            let mut function = Program::new(instructions.clone(), constant_pool.clone());
             // 把调用者的内存交给函数执行，结束后再还回去。
             let caller_memory = std::mem::take(memory);
             function.set_memory(caller_memory);
