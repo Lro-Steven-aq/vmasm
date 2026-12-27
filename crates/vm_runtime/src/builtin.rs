@@ -1,4 +1,4 @@
-use std::{fmt::Debug, fs, rc::Rc};
+use std::{fmt::Debug, fs, rc::Rc, sync::LazyLock};
 
 use log::{debug, error, warn};
 use serde::{Deserialize, Serialize};
@@ -11,6 +11,10 @@ use vm_core::{
 use crate::program::Program;
 
 type RawFunction = Rc<dyn Fn(&mut Memory) -> ResultIgnoringOk>;
+
+static LIB_PATH: LazyLock<String> = LazyLock::new(||{
+    std::env::var("VM_LIB_PATH").unwrap_or("lib".to_string())
+});
 
 /// The wrapper of the `vmasm function` or `native function`
 #[derive(Clone, Serialize, Deserialize)]
@@ -61,7 +65,7 @@ pub fn from_string_to_function(value: &str) -> Function {
     }
 }
 
-/// functions loaded from `lib/`, 
+/// functions loaded from [LIB_PATH], 
 /// we do not have other way to load the external function.
 /// I plan to use `#[linkme::distributed_slice(vm_stdlib::registry::STDLIB_REGISTRY)]` 
 /// and register it while init the function_table in the next version. 
@@ -114,8 +118,8 @@ impl Function {
         }
 
         // 用户函数：优先 lib/<name>.ir，没有则回退 lib/<name>.vmasm。
-        let ir_path = format!("lib/{}.ir", self.name);
-        let source_path = format!("lib/{}.vmasm", self.name);
+        let ir_path = format!("{}/{}.ir", get_lib_path(), self.name);
+        let source_path = format!("{}/{}.vmasm", get_lib_path(), self.name);
 
         let instructions = if let Ok(bytes) = fs::read(&ir_path) {
             match vm_compiler::load(&bytes) {
@@ -174,4 +178,9 @@ impl Function {
         }));
         Ok(())
     }
+}
+
+#[inline]
+fn get_lib_path() -> &'static String {
+    &*LIB_PATH
 }

@@ -55,7 +55,7 @@ If you use the version before `v1.10`, maybe you have to `push` chars and `call 
 A `.vmasm` file or `.ir` file in `lib/` can be regarded as a function, we can call it using `call <function_name>`. The recover method will try to find it.
 
 ## Documents
-If you wanna see document comments, go to target/doc
+For details, see `Rustdoc`
 
 ## TODO
 
@@ -75,7 +75,7 @@ If you wanna see document comments, go to target/doc
 ## Rustdoc
 To generate rustdoc, please run:
 ```shell
- $ cargo doc --workspace --no-deps
+ $ python3 ./scripts/generate_rustdoc.py
 ```
 then, it will generate the whole docs in target/doc
 ## License

@@ -5,6 +5,23 @@
     "version": "0.2.0",
     "configurations": [
         {
+            "name": "Debug 08 tmp",
+            "type": "lldb",
+            "request": "launch",
+            "cargo": {
+                "args": [
+                    "run",
+                    "--bin=vm_runtime",
+                    "--package=vm_runtime"
+                ]
+            },
+            "args": [
+                "run",
+                "${workspaceFolder}/tests/08_external_function_compiles_ir.vmasm"
+            ]
+        },
+    
+        {
             "name": "Debug 06 temp",
             "type": "lldb",
             "request": "launch",
