@@ -2,10 +2,7 @@ mod capi;
 mod native;
 
 use std::{
-    collections::HashMap,
-    ffi::{CStr, c_char, c_void},
-    fs,
-    path::{Path, PathBuf},
+    collections::HashMap, ffi::{CStr, c_char, c_void}, fs, path::{Path, PathBuf}, sync::LazyLock,
 };
 
 use lazy_static::lazy_static;
@@ -13,15 +10,15 @@ use libloading::{Library, library_filename};
 
 use log::{error, warn};
 use vm_core::{error::ResultIgnoringOk, memory::Memory};
-
 use crate::registry::capi::VM_API;
-
 pub(crate) use capi::VmApi;
 
 pub type BuiltinFunction = fn(&mut Memory) -> ResultIgnoringOk;
-
 pub type CNativeFunction = unsafe extern "C" fn(*mut Memory, *const VmApi) -> i32;
 
+static LIB_PATH: LazyLock<String> = LazyLock::new(||{
+    std::env::var("VM_LIB_PATH").unwrap_or("lib".to_string())
+});
 #[derive(Clone, Copy)]
 pub enum BuiltinEntry {
     Rust(BuiltinFunction),
@@ -50,6 +47,8 @@ lazy_static! {
 pub(crate) static STDLIB_REGISTRY: [fn(&mut FunctionTable)];
 
 /// Resolve a builtin name to its implementation and canonical name.
+/// 
+/// Lookup for the function, though its name.
 pub fn lookup(value: &str) -> Option<(BuiltinEntry, String)> {
     FUNCTION_REGISTRY.get(value).cloned()
 }
@@ -80,4 +79,9 @@ fn initialize_builtin_functions(mut registry: FunctionTable) -> FunctionTable {
         register_function(&mut registry);
     }
     registry
+}
+
+#[inline]
+pub fn get_lib_path() -> &'static String {
+    &*LIB_PATH
 }

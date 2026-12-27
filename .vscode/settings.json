@@ -2,6 +2,8 @@
     "cSpell.words": [
         "capi",
         "compiltime",
+        "cscope",
+        "flamegraph",
         "freei",
         "JUMPIFTRUE",
         "linkme",
@@ -12,7 +14,8 @@
         "storei",
         "thiserror",
         "typetag",
-        "VMASM"
+        "VMASM",
+        "xmake"
     ],
     "rust-analyzer.cargo.targetDir": true,
 }

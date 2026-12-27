@@ -39,6 +39,7 @@ pub(crate) fn get_value_as<T: Object + Clone + Default>(memory: &mut Memory) -> 
     };
     match memory.heap.get(index) {
         Ok(HeapValue::Object(obj)) => {
+            // Memory & CPU occupied too much here.[Clone::clone]
             let mut obj = obj.clone(); // 修改副本，而非原指针。
             let any = obj.as_mut_any();
             let val = match any.downcast_mut::<T>() {

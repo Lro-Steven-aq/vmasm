@@ -8,3 +8,7 @@ lib/*.ir
 cscope.out
 cscope.out.in
 cscope.out.po
+
+perf.data
+perf.data.old
+flamegraph.svg

@@ -6,12 +6,16 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 WORKSPACE = SCRIPT_DIR.parent
 VM_CWD = WORKSPACE
 TESTS_DIR = WORKSPACE / "tests"
 VM = WORKSPACE / "target" / "debug" / "vm_runtime"
+
+_lib_path = Path(os.environ.get("VM_LIB_PATH") or "lib")
+LIB_DIR = _lib_path if _lib_path.is_absolute() else VM_CWD / _lib_path
 if sys.platform == "win32":
     VM = VM.with_suffix(".exe")
 
@@ -42,7 +46,7 @@ ERROR_TESTS = [
 ]
 
 EXTERNAL_IR_TESTS = [
-    ("tests/08_external_function_compiles_ir.vmasm", "A", "lib/test_ir_compile.ir"),
+    ("tests/08_external_function_compiles_ir.vmasm", "A", "test_ir_compile.ir"),
 ]
 
 NATIVE_TESTS = [
@@ -124,6 +128,7 @@ def run_vm(
     extra_env: dict[str, str] | None = None,
 ) -> subprocess.CompletedProcess:
     env = os.environ.copy() # get a writable copy.
+    env["VM_LIB_PATH"] = str(LIB_DIR)
     if extra_env is not None:
         env.update(extra_env) # update particular env option(s)
 
@@ -174,7 +179,7 @@ def check_error(
 
 # Run external_ir tests.
 def check_external_ir(relative_path: str, expected: str, ir_relative: str) -> bool:
-    ir_path = VM_CWD / ir_relative
+    ir_path = LIB_DIR / ir_relative
     if ir_path.exists():
         ir_path.unlink()
 
@@ -184,12 +189,39 @@ def check_external_ir(relative_path: str, expected: str, ir_relative: str) -> bo
         print(f"PASS  {relative_path} -> {actual} (created {ir_relative})")
         return True
 
-    print(f"FAIL  {relative_path}")
+    print(f"FAIL  {relative_path}", file=sys.stderr)
     print(f"  expected: {expected!r} and {ir_relative!r} created")
     print(f"  actual:   {actual!r} (exit {result.returncode}), ir exists: {ir_path.exists()}")
     if result.stderr:
         print(f"  stderr:   {result.stderr.strip()!r}")
     return False
+
+def check_custom_lib_path() -> bool:
+    """Verify that VM_LIB_PATH is honored for user functions and IR output."""
+    source = VM_CWD / "lib" / "test_ir_compile.vmasm"
+    if not source.is_file():
+        print("FAIL  custom VM_LIB_PATH: missing lib/test_ir_compile.vmasm")
+        return False
+
+    with tempfile.TemporaryDirectory(prefix="vm-lib-") as temp:
+        custom_lib = Path(temp)
+        shutil.copy2(source, custom_lib / source.name)
+        result = run_vm(
+            "tests/08_external_function_compiles_ir.vmasm",
+            {"VM_LIB_PATH": str(custom_lib)},
+        )
+        actual = result.stdout.rstrip("\n")
+        ir_path = custom_lib / "test_ir_compile.ir"
+        if result.returncode == 0 and actual == "A" and ir_path.exists():
+            print(f"PASS  custom VM_LIB_PATH -> {actual} (created {ir_path.name})")
+            return True
+
+        print("FAIL  custom VM_LIB_PATH")
+        print(f"  expected: 'A' and test_ir_compile.ir created")
+        print(f"  actual:   {actual!r} (exit {result.returncode}), ir exists: {ir_path.exists()}")
+        if result.stderr:
+            print(f"  stderr:   {result.stderr.strip()!r}")
+        return False
 
 # Run native tests.
 def run_native_tests() -> tuple[int, int]:
@@ -210,7 +242,7 @@ def run_native_tests() -> tuple[int, int]:
         else:
             failed += 1
 
-    native_dir = VM_CWD / "lib" / "native"
+    native_dir = LIB_DIR / "native"
     native_dir.mkdir(parents=True, exist_ok=True)
     installed = native_dir / library.name
     try:
@@ -244,8 +276,8 @@ def run_native_tests() -> tuple[int, int]:
 
 def cleanup_function_ir() -> None:
     """Remove cached IR for functions provided by this test suite."""
-    for name in ("lib/newstring.ir", "lib/test_ir_compile.ir"):
-        (VM_CWD / name).unlink(missing_ok=True)
+    for name in ("newstring.ir", "test_ir_compile.ir"):
+        (LIB_DIR / name).unlink(missing_ok=True)
 
 
 def cleanup_ir() -> None:
@@ -291,6 +323,12 @@ def main() -> int:
             passed += 1
         else:
             failed += 1
+
+    print("== custom VM_LIB_PATH ==")
+    if check_custom_lib_path():
+        passed += 1
+    else:
+        failed += 1
 
     print("== native C loader ==")
     native_passed, native_failed = run_native_tests()

@@ -15,7 +15,8 @@ fn register_native(registry: &mut FunctionTable) {
     }
 
     // default: lib/native/<prefix><library>.<extension>
-    let native_dir = Path::new("lib/native");
+    let file_path = format!("{}/native", get_lib_path());
+    let native_dir = Path::new(&file_path);
     if native_dir.is_dir() {
         __register_native_from_path(registry, native_dir);
     }

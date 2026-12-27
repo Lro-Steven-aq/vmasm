@@ -1,4 +1,4 @@
-use std::{fmt::Debug, fs, rc::Rc, sync::LazyLock};
+use std::{fmt::Debug, fs, rc::Rc};
 
 use log::{debug, error, warn};
 use serde::{Deserialize, Serialize};
@@ -7,14 +7,10 @@ use vm_core::{
     error::{ResultIgnoringOk, VirtualMachineError},
     memory::Memory,
 };
-
 use crate::program::Program;
+use vm_stdlib::get_lib_path;
 
 type RawFunction = Rc<dyn Fn(&mut Memory) -> ResultIgnoringOk>;
-
-static LIB_PATH: LazyLock<String> = LazyLock::new(||{
-    std::env::var("VM_LIB_PATH").unwrap_or("lib".to_string())
-});
 
 /// The wrapper of the `vmasm function` or `native function`
 #[derive(Clone, Serialize, Deserialize)]
@@ -178,9 +174,4 @@ impl Function {
         }));
         Ok(())
     }
-}
-
-#[inline]
-fn get_lib_path() -> &'static String {
-    &*LIB_PATH
 }
