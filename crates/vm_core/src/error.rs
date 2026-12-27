@@ -33,6 +33,15 @@ pub enum VirtualMachineError {
     #[error("Can not find the Onject in heap memory with index: {0}")]
     HeapOutOfIndex(usize),
 
+    #[error("Use after free: heap index {0}")]
+    UseAfterFree(usize),
+
+    #[error("Heap slot is uninitialized: {0}")]
+    HeapUninitialized(usize),
+
+    #[error("Double Freed: {0}")]
+    DoubleFree(usize),
+
     #[error("Type not match, expected {expected}, found {found}")]
     TypeNotMatch { expected: String, found: String },
 

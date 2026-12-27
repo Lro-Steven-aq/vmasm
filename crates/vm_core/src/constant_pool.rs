@@ -3,6 +3,8 @@
 //! [Instruction(s)](crate::instruction::Instruction) only store `u32` indexes.
 //! The index is cast to `usize` to find a [Constant] in this pool.
 
+#![allow(clippy::len_without_is_empty)]
+
 use std::rc::Rc;
 
 use crate::{

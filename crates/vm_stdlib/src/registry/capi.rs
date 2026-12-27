@@ -377,6 +377,20 @@ pub(super) unsafe extern "C" fn api_free_memory(memory: *mut Memory) {
     }
 }
 
+pub(super) unsafe extern "C" fn api_free(memory: *mut Memory, index: usize) -> i32 {
+    match unsafe { memory.as_mut() } {
+        Some(memory) => if memory.free(index).is_ok() { 0 } else { 2 },
+        None => 1,
+    }
+}
+
+pub(super) unsafe extern "C" fn api_freei(memory: *mut Memory) -> i32 {
+    match unsafe { memory.as_mut() } {
+        Some(memory) => if memory.freei().is_ok() { 0 } else { 2 },
+        None => 1,
+    }
+}
+
 #[repr(C)]
 pub struct VmApi {
     // Existing ABI fields: keep these first.
@@ -425,6 +439,10 @@ pub struct VmApi {
 
     pub new_memory: unsafe extern "C" fn() -> *mut Memory,
     pub free_memory: unsafe extern "C" fn(*mut Memory),
+
+    // Appended after the existing ABI fields.
+    pub free: unsafe extern "C" fn(*mut Memory, usize) -> i32,
+    pub freei: unsafe extern "C" fn(*mut Memory) -> i32,
 }
 
 pub(super) static VM_API: VmApi = VmApi {
@@ -469,4 +487,7 @@ pub(super) static VM_API: VmApi = VmApi {
 
     new_memory: api_new_memory,
     free_memory: api_free_memory,
+
+    free: api_free,
+    freei: api_freei,
 };

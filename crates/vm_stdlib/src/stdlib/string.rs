@@ -43,7 +43,7 @@ fn string_concat(memory: &mut Memory) -> ResultIgnoringOk {
             string.concat(other.0);
             memory
                 .heap
-                .insert(__index, HeapValue::Object(Box::new(string)));
+                .set(__index, HeapValue::Object(Box::new(string)))?;
         }
         None => {
             return not_found();
@@ -64,7 +64,7 @@ fn string_push_char(memory: &mut Memory) -> ResultIgnoringOk {
             string.push_char(ch);
             memory
                 .heap
-                .insert(index, HeapValue::Object(Box::new(string)));
+                .set(index, HeapValue::Object(Box::new(string)))?;
         }
         None => {
             return not_found();

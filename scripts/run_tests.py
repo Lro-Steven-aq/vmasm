@@ -53,6 +53,8 @@ NATIVE_TESTS = [
     ("vm_native_lib_test/tests/native_increment.vmasm", "42"),
     ("vm_native_lib_test/tests/native_stack_len.vmasm", "1"),
     ("vm_native_lib_test/tests/native_new_string.vmasm", "hello"),
+    ("vm_native_lib_test/tests/native_free_reuse.vmasm", "new"),
+    ("vm_native_lib_test/tests/native_freei_reuse.vmasm", "newi"),
 ]
 
 NATIVE_MISSING_TEST = "vm_native_lib_test/tests/native_missing.vmasm"
@@ -60,7 +62,8 @@ NATIVE_MISSING_TEST = "vm_native_lib_test/tests/native_missing.vmasm"
 FREE_TESTS = [
     # SOURCE                                EXPECTED                        IS_IT_ERROR_TEST
     ("tests/14_free_heap_memory_test.vmasm", "Hello, World!Hello, World!0", False),
-    ("tests/15_free_indirectly_heap_memory.vmasm", "", True),
+    ("tests/15_free_indirectly_heap_memory.vmasm", "CD1232", False),
+    ("tests/15.error.use_after_free.vmasm", "Use after free", True),
 ]
 
 LABEL_TESTS = [

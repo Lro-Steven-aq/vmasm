@@ -1,14 +1,20 @@
-use std::collections::BTreeMap;
+//! The main place to manage the memory.
+//! 
+//! Provide a general enter of the operator, 
+//! can be directly `memory.add()` to take action to the memory. 
+//! And it's a mapping of IR. 
 
-use log::warn;
+mod heap;
+mod stack;
+
 use serde::{Deserialize, Serialize};
 
 use crate::{
     control::{StartPc}, error::{Result, ResultIgnoringOk, VirtualMachineError}, value::{HeapValue, Value},
 };
 
-type HeapMemory = BTreeMap<usize, HeapValue>;
-type StackMemory = Vec<Value>;
+pub use heap::HeapMemory;
+pub use stack::StackMemory;
 ///
 /// Memory.0: 栈内存。
 /// Memory.1: 堆内存。
@@ -21,7 +27,7 @@ pub struct Memory {
 impl Memory {
     pub fn new() -> Self {
         Self {
-            stack: StackMemory::with_capacity(20), // pre-allocate.
+            stack: StackMemory::new(), // pre-allocate.
             heap: HeapMemory::new(),
         }
     }
@@ -137,17 +143,18 @@ impl Memory {
     pub fn store(&mut self, index: usize) -> ResultIgnoringOk {
         let v = self.__pop()?;
 
-        self.heap.insert(index, v.into());
+        self.heap.set(index, v.into())?;
         Ok(())
     }
 
     pub fn load(&mut self, index: usize) -> ResultIgnoringOk {
-        let v = match self.heap.get(&index) {
-            Some(HeapValue::StackValue(v)) => *v,
-            Some(HeapValue::Object(_)) => Value::Pointer(index),
-            None => {
-                return Err(VirtualMachineError::HeapOutOfIndex(index));
+        let v = match self.heap.get(index) {
+            Ok(HeapValue::StackValue(v)) => v,
+            Ok(HeapValue::Object(_)) => Value::Pointer(index),
+            Ok(HeapValue::Uninitialized) | Ok(HeapValue::Freed) => {
+                unreachable!("heap.get must reject guarded slots")
             }
+            Err(error) => return Err(error),
         };
         self.stack.push(v);
         Ok(())
@@ -169,7 +176,7 @@ impl Memory {
             Value::Float(f) => f as i32,
         } as usize;
 
-        self.heap.insert(index, value.into());
+        self.heap.set(index, value.into())?;
         Ok(())
     }
 
@@ -182,9 +189,9 @@ impl Memory {
             )));
         }
         let index = if let Value::Integer(i) = index { i } else { 0 } as usize;
-        let value = match self.heap.get(&index) {
-            Some(va) => va.as_value(index),
-            None => return Err(VirtualMachineError::EmptyStack),
+        let value = match self.heap.get(index) {
+            Ok(va) => va.as_value(index),
+            Err(error) => return Err(error),
         };
         self.stack.push(value);
         Ok(())
@@ -196,7 +203,7 @@ impl Memory {
         match crate::types::deserialize(type_name, args) {
             Ok(object) => {
                 let index = self.allocate();
-                self.heap.insert(index, HeapValue::Object(object));
+                self.heap.set(index, HeapValue::Object(object))?;
                 self.stack.push(Value::Pointer(index));
             }
             Err(e) => {
@@ -208,14 +215,10 @@ impl Memory {
         Ok(())
     }
 
+    /// A simple wrapper of HeapMemory.  
     /// Use given index, and free it.
     pub fn free(&mut self, index: usize) -> ResultIgnoringOk {
-        match self.heap.remove(&index) {
-            Some(_) => {},
-            None => {
-                warn!("Try to free empty slot of heap memory");
-            },
-        }
+        self.heap.free(index)?;
         Ok(())
     }
 
@@ -237,12 +240,8 @@ impl Memory {
 
 impl Memory {
 
-    fn allocate(&self) -> usize {
-        let mut index = 0;
-        while self.heap.contains_key(&index) {
-            index += 1;
-        }
-        index
+    fn allocate(&mut self) -> usize {
+        self.heap.allocate()
     }
 
     /// additional functions for registry:
@@ -262,7 +261,7 @@ mod tests {
         memory.new_object("string", &None);
 
         assert_eq!(memory.stack.last(), Some(&Value::Pointer(0)));
-        assert!(matches!(memory.heap.get(&0), Some(HeapValue::Object(_))));
+        assert!(matches!(memory.heap.get(0), Ok(HeapValue::Object(_))));
     }
 
     #[test]

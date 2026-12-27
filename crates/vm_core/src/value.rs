@@ -183,6 +183,11 @@ impl Display for Value {
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub enum HeapValue {
+    /// The slot has never been initialized.
+    Uninitialized,
+    
+    /// The slot was freed. Writing or reading it is a use-after-free.
+    Freed,
     StackValue(Value),
     Object(Box<dyn Object>),
 }
@@ -193,6 +198,9 @@ impl HeapValue {
         match self {
             Self::StackValue(value) => *value,
             Self::Object(_) => Value::Pointer(index),
+            Self::Uninitialized | Self::Freed => {
+                unreachable!("a guarded heap slot cannot be converted to a value")
+            }
         }
     }
 }
@@ -221,12 +229,15 @@ impl Printable for Value {
             Self::Character(ch) => print!("{}", (*ch) as char),
             Self::Integer(i) => print!("{}", *i),
             Self::Float(f) => print!("{}", f),
-            Self::Pointer(ptr) => match memory.heap.get(ptr).cloned() {
-                Some(HeapValue::StackValue(value)) => value.print(memory),
-                Some(HeapValue::Object(object)) => object.print(memory),
-                None => {
-                    error!("Null Pointer Exception.");
-                    panic!() // do NOT "return 0" in main function
+            Self::Pointer(ptr) => match memory.heap.get(*ptr) {
+                Ok(HeapValue::StackValue(value)) => value.print(memory),
+                Ok(HeapValue::Object(object)) => object.print(memory),
+                Ok(HeapValue::Uninitialized) | Ok(HeapValue::Freed) => {
+                    unreachable!("heap.get must reject guarded slots")
+                }
+                Err(error) => {
+                    error!("Null Pointer Exception: {error}");
+                    panic!("{error}")
                 }
             },
         }

@@ -4,6 +4,23 @@
     // 欲了解更多信息，请访问: https://go.microsoft.com/fwlink/?linkid=830387
     "version": "0.2.0",
     "configurations": [
+        {
+            "name": "Debug 06 temp",
+            "type": "lldb",
+            "request": "launch",
+            "cargo": {
+                "args": [
+                    "run",
+                    "--bin=vm_runtime",
+                    "--package=vm_runtime"
+                ]
+            },
+            "args": [
+                "run",
+                "${workspaceFolder}/tests/06_heap_store_load_pointer.vmasm"
+            ]
+        },
+    
 
         {
             "name": "Debug unit tests in library 'vm_core'",

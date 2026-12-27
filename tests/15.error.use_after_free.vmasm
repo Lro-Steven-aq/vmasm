@@ -1,0 +1,4 @@
+new string ERROR
+copy
+free 0
+call print

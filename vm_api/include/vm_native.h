@@ -63,13 +63,11 @@ typedef struct VmApi {
     int32_t (*jump)(
         VmMemory *memory,
         size_t start_pc,
-        size_t end_pc,
         size_t *pc
     );
     int32_t (*jumpiftrue)(
         VmMemory *memory,
         size_t start_pc,
-        size_t end_pc,
         size_t *pc,
         uint8_t *jumped
     );
@@ -79,6 +77,10 @@ typedef struct VmApi {
 
     VmMemory *(*new_memory)(void);
     void (*free_memory)(VmMemory *memory);
+
+    /* Appended after the existing ABI fields. */
+    int32_t (*free)(VmMemory *memory, size_t index);
+    int32_t (*freei)(VmMemory *memory);
 } VmApi;
 
 typedef int32_t (*VmNativeFn)(VmMemory *memory, const VmApi *api);

@@ -1,9 +1,9 @@
-use std::collections::BTreeMap;
+//! The builders of the app
 
 use log::error;
 
 use vm_core::{
-    error::ResultIgnoringOk, value::{HeapValue, Value},
+    error::ResultIgnoringOk, memory::HeapMemory, value::Value,
 };
 use vm_runtime::program::{self, Program};
 
@@ -146,13 +146,13 @@ fn show_stack(stack: &Vec<Value>) -> String {
     result
 }
 
-fn show_heap(heap: &BTreeMap<usize, HeapValue>) -> String {
-    let mut result = String::default();
-    result.push('{');
-    for (index, value) in heap.iter() {
-        result.push_str(&format!("{index}: {value:?}"));
-        result.push_str(", ");
-    }
-    result.push('}');
+fn show_heap(__heap: &HeapMemory) -> String {
+    let result = String::default();
+    // result.push('{');
+    // for (index, value) in heap.iter() {
+    //     result.push_str(&format!("{index}: {value:?}"));
+    //     result.push_str(", ");
+    // }
+    // result.push('}');
     result
 }

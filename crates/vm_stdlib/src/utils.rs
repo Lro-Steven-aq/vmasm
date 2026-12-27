@@ -37,8 +37,8 @@ pub(crate) fn get_value_as<T: Object + Clone + Default>(memory: &mut Memory) -> 
             0
         }
     };
-    match memory.heap.get(&index) {
-        Some(HeapValue::Object(obj)) => {
+    match memory.heap.get(index) {
+        Ok(HeapValue::Object(obj)) => {
             let mut obj = obj.clone(); // 修改副本，而非原指针。
             let any = obj.as_mut_any();
             let val = match any.downcast_mut::<T>() {
@@ -47,11 +47,15 @@ pub(crate) fn get_value_as<T: Object + Clone + Default>(memory: &mut Memory) -> 
             };
             Some((val, index))
         }
-        Some(HeapValue::StackValue(_)) => {
+        Ok(HeapValue::StackValue(_)) => {
             warn!("Expected String, Found Basic Stack Value Types");
             None
         }
-        None => {
+        Ok(HeapValue::Uninitialized) | Ok(HeapValue::Freed) => {
+            warn!("Heap slot is not initialized or was freed");
+            None
+        }
+        Err(_) => {
             warn!("Nothing was Found in Heap");
             None
         }
@@ -82,7 +86,7 @@ pub(crate) fn get_value_as_mut<T: Object + Clone + Default>(
             0
         }
     };
-    match memory.heap.get_mut(&index) {
+    match memory.heap.get_mut(index) {
         Some(HeapValue::Object(obj)) => {
             let any = obj.as_mut_any();
             let val = match any.downcast_mut::<T>() {
@@ -99,6 +103,10 @@ pub(crate) fn get_value_as_mut<T: Object + Clone + Default>(
         }
         Some(HeapValue::StackValue(_)) => {
             warn!("Expected String, Found Basic Stack Value Types");
+            None
+        }
+        Some(HeapValue::Uninitialized) | Some(HeapValue::Freed) => {
+            warn!("Heap slot is not initialized or was freed");
             None
         }
         None => {
