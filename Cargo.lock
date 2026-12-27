@@ -3692,7 +3692,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "vm_compiler"
-version = "1.11.0"
+version = "1.13.0"
 dependencies = [
  "lazy_static",
  "log",
@@ -3702,7 +3702,7 @@ dependencies = [
 
 [[package]]
 name = "vm_core"
-version = "1.11.0"
+version = "1.13.0"
 dependencies = [
  "dyn-clone",
  "linkme",
@@ -3726,7 +3726,7 @@ dependencies = [
 
 [[package]]
 name = "vm_runtime"
-version = "1.11.0"
+version = "1.13.0"
 dependencies = [
  "clap",
  "content_inspector",
@@ -3743,7 +3743,7 @@ dependencies = [
 
 [[package]]
 name = "vm_stdlib"
-version = "1.11.0"
+version = "1.13.0"
 dependencies = [
  "chrono",
  "lazy_static",

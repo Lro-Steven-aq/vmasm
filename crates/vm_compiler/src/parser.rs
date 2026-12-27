@@ -1,5 +1,5 @@
 //! The main body of the parser to parse a possible &str 
-//! as a Vec<Instruction> which is also called InstructionStream(Instructions).
+//! as a [`Vec<Instruction>`] which is also called InstructionStream(Instructions).
 //! 
 //! See an example:
 //! ```rust
@@ -32,7 +32,7 @@ lazy_static! {
         Regex::new(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*:(.*)$").unwrap();
 }
 
-/// From &str to Vec<Instruction>, simple api, and easy to use.
+/// From &str to [`Vec<Instruction>`], simple api, and easy to use.
 /// 
 /// Separate fn `parse` to fn `second_parse` and fn `first_parse`, 
 /// in order to process the `label jump`.

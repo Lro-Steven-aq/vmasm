@@ -1,4 +1,6 @@
 //! Binary IR encoder/decoder using the runtime constant pool.
+//! 
+//! The core of parse the binary file.
 
 use vm_core::{
     constant_pool::ConstantPool,
@@ -13,6 +15,7 @@ pub(super) const FILE_MARKER: [u8; 5] = [0x56, 0x4d, 0x41, 0x53, 0x4d];
 /// Version 2 uses runtime constant-pool indexes for instruction operands.
 pub(super) const VERSION: u8 = 0x02;
 
+/// helper: generate constants
 macro_rules! gen_consts {
     ($($name:ident = $val:expr), * $(,)?) => {
         $(
@@ -47,6 +50,7 @@ gen_consts! {
     FREEI = 22,
 }
 
+/// If we use it to write a number, to get it, please use [Reader::u32] or [read_u32].
 fn write_u32(bytes: &mut Vec<u8>, value: usize) -> Result<()> {
     let value = u32::try_from(value).map_err(|_| {
         VirtualMachineError::RuntimeError(
@@ -218,6 +222,7 @@ fn decode_instruction(opcode: u8, code: &mut Reader<'_>) -> Result<Instruction> 
     Ok(instruction)
 }
 
+/// serve for `constant pool` & `VERSION`, NOT code_area.
 fn read_u32(bytes: &[u8], offset: usize) -> Result<u32> {
     let end = offset
         .checked_add(4)

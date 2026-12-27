@@ -1,2 +1,2 @@
-//! Mark where `if` start.
+/// Mark where `if` start.
 pub type StartPc = usize;

@@ -2,6 +2,16 @@
 //!
 //! [Instruction(s)](crate::instruction::Instruction) only store `u32` indexes.
 //! The index is cast to `usize` to find a [Constant] in this pool.
+//! 
+//! ```rust
+//! use vm_core::constant_pool::*;
+//! 
+//! let mut pool = ConstantPool::new();
+//! let constant = Constant::from_str("Hello ");
+//! pool.push(constant.clone());
+//! assert_eq!(pool.len(), 1);
+//! assert_eq!(pool.get(0), &constant);
+//! ```
 
 #![allow(clippy::len_without_is_empty)]
 
@@ -29,6 +39,16 @@ const VALUE_FLOAT: u8 = 1;
 const VALUE_CHARACTER: u8 = 2;
 const VALUE_POINTER: u8 = 3;
 
+/// The Unit of constant.
+/// ```rust
+/// use vm_core::constant_pool::*;
+/// let constant = Constant::from_i32(99);
+/// match constant {
+///     Constant::Integer(99) => {},
+///     _ => panic!("Value Not the Same!"),
+/// }
+/// assert_eq!(constant.to_bytes().unwrap(), vec![1, 99, 0, 0, 0]);
+/// ```
 #[derive(Debug, Clone, PartialEq)]
 pub enum Constant {
     String(String),
@@ -37,6 +57,10 @@ pub enum Constant {
     Value(Value),
 }
 
+/// A [Vec] manager, managing [Constant].
+/// 
+/// Including [ConstantPool::to_bytes] and [Constant::from_bytes], 
+/// easy to deserialize.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct ConstantPool {
     pool: Vec<Constant>,
@@ -224,6 +248,7 @@ impl ConstantPool {
     }
 }
 
+/// Utilities functions to operate the bytes.
 fn push_string(bytes: &mut Vec<u8>, value: &str) -> Result<()> {
     let length = u32::try_from(value.len()).map_err(|_| {
         VirtualMachineError::RuntimeError("String too large".to_string())
@@ -233,6 +258,7 @@ fn push_string(bytes: &mut Vec<u8>, value: &str) -> Result<()> {
     Ok(())
 }
 
+/// Utilities functions to operate the bytes.
 fn read_string(bytes: &Bytes, offset: usize) -> Result<(String, usize)> {
     let length = read_u32(bytes, offset)? as usize;
     let start = offset
@@ -252,12 +278,14 @@ fn read_string(bytes: &Bytes, offset: usize) -> Result<(String, usize)> {
     Ok((Rc::from(value), 4 + length))
 }
 
+/// Utilities functions to operate the bytes.
 fn read_u8(bytes: &Bytes, offset: usize) -> Result<u8> {
     bytes.get(offset).copied().ok_or_else(|| {
         VirtualMachineError::RuntimeError("Unexpected end of constant bytes".to_string())
     })
 }
 
+/// Utilities functions to operate the bytes.
 fn read_u32(bytes: &Bytes, offset: usize) -> Result<u32> {
     let end = offset.checked_add(4).ok_or_else(|| {
         VirtualMachineError::RuntimeError("Offset overflow".to_string())
@@ -268,6 +296,7 @@ fn read_u32(bytes: &Bytes, offset: usize) -> Result<u32> {
     Ok(u32::from_le_bytes(slice.try_into().unwrap()))
 }
 
+/// Utilities functions to operate the bytes.
 fn read_i32(bytes: &Bytes, offset: usize) -> Result<i32> {
     let end = offset.checked_add(4).ok_or_else(|| {
         VirtualMachineError::RuntimeError("Offset overflow".to_string())
@@ -278,6 +307,7 @@ fn read_i32(bytes: &Bytes, offset: usize) -> Result<i32> {
     Ok(i32::from_le_bytes(slice.try_into().unwrap()))
 }
 
+/// Utilities functions to operate the bytes.
 fn read_f64(bytes: &Bytes, offset: usize) -> Result<f64> {
     let end = offset.checked_add(8).ok_or_else(|| {
         VirtualMachineError::RuntimeError("Offset overflow".to_string())
@@ -288,6 +318,7 @@ fn read_f64(bytes: &Bytes, offset: usize) -> Result<f64> {
     Ok(f64::from_le_bytes(slice.try_into().unwrap()))
 }
 
+/// Utilities functions to operate the bytes.
 fn read_u64(bytes: &Bytes, offset: usize) -> Result<u64> {
     let end = offset.checked_add(8).ok_or_else(|| {
         VirtualMachineError::RuntimeError("Offset overflow".to_string())
@@ -298,13 +329,14 @@ fn read_u64(bytes: &Bytes, offset: usize) -> Result<u64> {
     Ok(u64::from_le_bytes(slice.try_into().unwrap()))
 }
 
+/// Utilities functions to operate the bytes.
 fn usize_to_u32(v: usize) -> Index {
     assert!(v <= u32::MAX as usize, "Constant Pool Overflow!");
     v as Index
 }
 
 
-
+/// Unit test set.
 #[cfg(test)]
 #[allow(unused_must_use)]
 mod tests {

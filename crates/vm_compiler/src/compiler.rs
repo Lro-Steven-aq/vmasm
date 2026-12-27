@@ -18,6 +18,9 @@ pub fn compile(
     instr::instructions_to_bytes(instructions, &constant_pool)
 }
 
+/// Load a [&[u8]] as `ByteStream`, load from it to [Vec<Instruction>] directly.
+/// 
+/// # Return [Result<(Instruction, ConstantPool)>]: instructions stream & constant pool.
 pub fn load(bytes: &[u8]) -> Result<(Vec<Instruction>, ConstantPool)> {
     instr::instructions_from_bytes(bytes)
 }

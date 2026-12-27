@@ -8,25 +8,34 @@ call getnum
 call getchar 
 copy 
 
+# [number1, number2, op, op_copy]
 push c+
-cmp 
-jnz +8
-# if char = "+"
-remove
-add
-call print 
-call newline
-exit 
-# else if char = "-" OR others
+cmp
+jnz sub
 push c-
 cmp
-jnz +6
-# if char = "-"
-swap 
-sub
-call print
-call newline
-exit 
-# others.
-new string Unknown/Unsupported Operation.
-call print
+jnz add
+
+add:
+    add
+    jmp print_and_exit
+
+sub:
+    push c-
+    cmp
+    jnz error_not_supported_sign
+    swap
+    jmp true_sub
+    
+true_sub:
+    sub
+    jmp print_and_exit
+
+print_and_exit:
+    call print
+    push 10
+    call print_char
+    exit
+error_not_supported_sign:
+    new string Unknown/Unsupported Operation
+    jmp print_and_exit

@@ -17,6 +17,8 @@ pub trait Printable {
 }
 
 /// A heap type that can be created by `NEW <type> <args...>`.
+/// 
+/// Refer to the `Type`, not the instance of the `Type`.
 pub trait HeapType: Object + Sized {
     const TYPE_NAME: &'static str;
     const ALIASES: &'static [&'static str] = &[];

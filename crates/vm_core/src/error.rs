@@ -19,6 +19,14 @@ impl Display for ValueParseError {
     }
 }
 
+/// The whole, core Error of the whole VM.
+/// 
+/// provides:
+///     - parse error,
+///     - instruction error,
+///     - memory error,
+///     - common runtime error.
+/// 
 #[derive(Debug, Error)]
 pub enum VirtualMachineError {
     #[error("Unknown Instruction: {0}")]

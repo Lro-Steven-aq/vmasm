@@ -1,4 +1,4 @@
-use std::{any, ops::{Deref, DerefMut}, path::Path};
+use std::{any, path::Path};
 
 use serde::{Deserialize, Serialize};
 
@@ -20,7 +20,9 @@ impl String {
         &self.content
     }
 
-    /// 从 `NEW string ...` 的参数构造一个 String。
+    /// Build a [self::String] from `NEW string ...`
+    /// ### From 1.13, we suggest use [<self::String as super::HeapType>::from_args](super::HeapType)
+    #[deprecated]
     pub fn deserialize(
         args: Vec<std::string::String>,
     ) -> Result<Box<dyn super::Object>, VirtualMachineError> {
@@ -55,19 +57,6 @@ impl std::fmt::Display for String {
 impl AsRef<Path> for String {
     fn as_ref(&self) -> &Path {
         Path::new(&self.content)
-    }
-}
-
-impl Deref for String {
-    type Target = std::string::String;
-    fn deref(&self) -> &Self::Target {
-        &self.content
-    }
-}
-
-impl DerefMut for String {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.content
     }
 }
 

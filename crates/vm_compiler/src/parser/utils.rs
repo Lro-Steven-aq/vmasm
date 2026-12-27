@@ -1,6 +1,8 @@
 //! This is the mod including the utils the `parser` needed.  
 //! 
 //! We only export-to-super.
+//! 
+//! each function easily `parse_xxx` and return itself.
 
 use std::rc::Rc;
 

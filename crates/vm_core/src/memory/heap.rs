@@ -50,7 +50,7 @@ impl HeapMemory {
     }
 }
 
-/// [`HeapMemory::set`] and [`HeapMemory::expand_to`]
+/// [`HeapMemory::set`]
 impl HeapMemory {
     /// Write a value to a slot.
     ///
