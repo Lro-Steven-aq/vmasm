@@ -1,1 +1,1 @@
-This is a example document
+This is an example document
