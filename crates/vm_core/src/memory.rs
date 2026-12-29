@@ -189,10 +189,7 @@ impl Memory {
             )));
         }
         let index = if let Value::Integer(i) = index { i } else { 0 } as usize;
-        let value = match self.heap.get(index) {
-            Ok(va) => va.as_value(index),
-            Err(error) => return Err(error),
-        };
+        let value = self.heap.get(index)?.as_value(index);
         self.stack.push(value);
         Ok(())
     }

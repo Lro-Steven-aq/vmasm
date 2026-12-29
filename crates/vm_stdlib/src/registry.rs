@@ -83,5 +83,5 @@ fn initialize_builtin_functions(mut registry: FunctionTable) -> FunctionTable {
 
 #[inline]
 pub fn get_lib_path() -> &'static String {
-    &*LIB_PATH
+    &LIB_PATH
 }

@@ -14,6 +14,7 @@
         "storei",
         "thiserror",
         "typetag",
+        "usize",
         "VMASM",
         "xmake"
     ],

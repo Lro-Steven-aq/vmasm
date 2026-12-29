@@ -12,3 +12,4 @@ swap
 call std/string/push
 call print
 ```
+It was composed with `instruction` and `argument(s)`, for example: `push cA`.
