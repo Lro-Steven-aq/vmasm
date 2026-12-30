@@ -1,8 +1,10 @@
 {
     "cSpell.words": [
         "capi",
+        "cdylib",
         "compiltime",
         "cscope",
+        "ctypes",
         "flamegraph",
         "freei",
         "JUMPIFTRUE",

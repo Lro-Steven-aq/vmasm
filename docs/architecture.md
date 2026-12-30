@@ -188,3 +188,35 @@ It depends on the `core`,`compiler`, `runtime` and `stdlib` crates.<br/>
 Provides Basic ability of taking a peek of memory and see what will each `instruction` do.<br/>
 Its target is executable binary.
 
+
+## Tests
+To run tests:
+```shell
+ $ cargo test && python3 scripts/run_tests.py
+```
+The `cargo test` runs the unit tests embedded in the source code; 
+The `python3` runs the tests focus on the input & output, 
+checking if the output is expected.
+
+In the tests, we find the loading of the `native` library seems to be slow than `user's functions` and `builtin functions`.
+
+If you wanna use C API to write a library, please use [`vm_api/vm_native.h`](../vm_api/include/vm_native.h) header file.
+Then you should implement `int32_t vm_register_all` function, and compile it as `cdylib`, see [example](../vm_native_lib_test/src/lib.c)
+```c
+int32_t vm_register_all(
+    void *registry,
+    VmRegisterCallback callback,
+    const VmApi *api
+);
+```
+Then, before you run the VM, please set the environment variable `VM_LIBRARY=${YOUR_LIBRARY_FILE}`
+
+
+## Rustdoc and About-Licenses
+If you wanna build docs and get some information about licenses, run this:
+```shell
+ $ python3 ./scripts/generate_rustdoc.py # or `cargo doc --workspace --no-deps`
+ $ cargo install about
+ $ python3 scripts/generate_THIRD_PARTY_LICENSE.py
+ ```
+Then, go to `target/doc` and open it in the browser to see it.

@@ -16,6 +16,7 @@ pub(crate) use capi::VmApi;
 pub type BuiltinFunction = fn(&mut Memory) -> ResultIgnoringOk;
 pub type CNativeFunction = unsafe extern "C" fn(*mut Memory, *const VmApi) -> i32;
 
+/// the user's function scanning directory
 static LIB_PATH: LazyLock<String> = LazyLock::new(||{
     std::env::var("VM_LIB_PATH").unwrap_or("lib".to_string())
 });
